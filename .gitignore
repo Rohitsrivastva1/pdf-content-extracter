@@ -1,0 +1,14 @@
+# Generated verification crops
+tap_crops/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# Large / proprietary source PDF (keep local; paths in scripts point to Downloads)
+*.pdf

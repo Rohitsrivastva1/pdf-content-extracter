@@ -1,0 +1,601 @@
+{
+  "source_pdf": "/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf",
+  "note": "Tap VALUE = number inside square symbol (dB rating). Tap TYPE = from nearby circle label 2/2, 4/4, or 8/8.",
+  "total_spigot_taps": 59,
+  "tap_type_counts": {
+    "8-SPIGOT TAP": 27,
+    "4-SPIGOT TAP": 32,
+    "2-SPIGOT TAP": 0
+  },
+  "taps": [
+    {
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 733.4,
+      "y": 173.9,
+      "label_dist_px": 29.2,
+      "page": 1
+    },
+    {
+      "value": 14,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 713.0,
+      "y": 220.7,
+      "label_dist_px": 29.0,
+      "page": 1
+    },
+    {
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 369.3,
+      "y": 257.5,
+      "label_dist_px": 29.4,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 692.3,
+      "y": 273.3,
+      "label_dist_px": 62.6,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 383.6,
+      "y": 340.9,
+      "label_dist_px": 39.8,
+      "page": 1
+    },
+    {
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 654.2,
+      "y": 384.6,
+      "label_dist_px": 29.4,
+      "page": 1
+    },
+    {
+      "value": 8,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1115.6,
+      "y": 410.9,
+      "label_dist_px": 19.2,
+      "page": 1
+    },
+    {
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 169.9,
+      "y": 428.8,
+      "label_dist_px": 23.0,
+      "page": 1
+    },
+    {
+      "value": 14,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 619.5,
+      "y": 471.8,
+      "label_dist_px": 28.7,
+      "page": 1
+    },
+    {
+      "value": 4,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1768.1,
+      "y": 502.6,
+      "label_dist_px": 65.1,
+      "page": 1
+    },
+    {
+      "value": 15,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1821.9,
+      "y": 506.7,
+      "label_dist_px": 12.3,
+      "page": 1
+    },
+    {
+      "value": 17,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1813.7,
+      "y": 514.2,
+      "label_dist_px": 18.7,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1660.4,
+      "y": 530.9,
+      "label_dist_px": 26.2,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 204.5,
+      "y": 533.6,
+      "label_dist_px": 66.8,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 582.8,
+      "y": 562.3,
+      "label_dist_px": 28.9,
+      "page": 1
+    },
+    {
+      "value": 15,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1870.4,
+      "y": 565.9,
+      "label_dist_px": 15.0,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1086.1,
+      "y": 585.0,
+      "label_dist_px": 30.5,
+      "page": 1
+    },
+    {
+      "value": 20,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 231.0,
+      "y": 616.2,
+      "label_dist_px": 31.4,
+      "page": 1
+    },
+    {
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1378.0,
+      "y": 647.9,
+      "label_dist_px": 25.0,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 531.8,
+      "y": 675.1,
+      "label_dist_px": 36.4,
+      "page": 1
+    },
+    {
+      "value": 3,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1635.1,
+      "y": 681.7,
+      "label_dist_px": 45.7,
+      "page": 1
+    },
+    {
+      "value": 14,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1059.4,
+      "y": 686.4,
+      "label_dist_px": 46.8,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1709.6,
+      "y": 704.5,
+      "label_dist_px": 33.0,
+      "page": 1
+    },
+    {
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 515.2,
+      "y": 708.3,
+      "label_dist_px": 18.2,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1071.9,
+      "y": 716.8,
+      "label_dist_px": 37.6,
+      "page": 1
+    },
+    {
+      "value": 17,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1218.4,
+      "y": 830.2,
+      "label_dist_px": 22.2,
+      "page": 1
+    },
+    {
+      "value": 17,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1571.3,
+      "y": 835.5,
+      "label_dist_px": 24.7,
+      "page": 1
+    },
+    {
+      "value": 21,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1242.9,
+      "y": 868.1,
+      "label_dist_px": 64.7,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 848.1,
+      "y": 941.3,
+      "label_dist_px": 35.2,
+      "page": 1
+    },
+    {
+      "value": 14,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 852.8,
+      "y": 961.4,
+      "label_dist_px": 24.6,
+      "page": 1
+    },
+    {
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 2051.7,
+      "y": 961.7,
+      "label_dist_px": 25.6,
+      "page": 1
+    },
+    {
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 879.6,
+      "y": 972.9,
+      "label_dist_px": 12.3,
+      "page": 1
+    },
+    {
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1615.7,
+      "y": 1017.0,
+      "label_dist_px": 29.2,
+      "page": 1
+    },
+    {
+      "value": 17,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1616.7,
+      "y": 1033.0,
+      "label_dist_px": 19.2,
+      "page": 1
+    },
+    {
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1624.3,
+      "y": 1041.2,
+      "label_dist_px": 25.0,
+      "page": 1
+    },
+    {
+      "value": 12,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1423.9,
+      "y": 1060.4,
+      "label_dist_px": 24.9,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1159.7,
+      "y": 1070.6,
+      "label_dist_px": 23.9,
+      "page": 1
+    },
+    {
+      "value": 12,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1308.2,
+      "y": 1154.3,
+      "label_dist_px": 31.0,
+      "page": 1
+    },
+    {
+      "value": 12,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1324.5,
+      "y": 1169.7,
+      "label_dist_px": 51.4,
+      "page": 1
+    },
+    {
+      "value": 14,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 1314.3,
+      "y": 1176.1,
+      "label_dist_px": 53.7,
+      "page": 1
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 817.3,
+      "y": 1191.9,
+      "label_dist_px": 37.5,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1834.1,
+      "y": 1261.0,
+      "label_dist_px": 30.9,
+      "page": 1
+    },
+    {
+      "value": 6,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1505.9,
+      "y": 1284.4,
+      "label_dist_px": 36.9,
+      "page": 1
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1541.8,
+      "y": 1314.2,
+      "label_dist_px": 49.9,
+      "page": 1
+    },
+    {
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 341.5,
+      "y": 281.3,
+      "label_dist_px": 58.5,
+      "page": 2
+    },
+    {
+      "value": 6,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 613.6,
+      "y": 294.0,
+      "label_dist_px": 41.2,
+      "page": 2
+    },
+    {
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 632.0,
+      "y": 338.7,
+      "label_dist_px": 26.4,
+      "page": 2
+    },
+    {
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 362.6,
+      "y": 342.0,
+      "label_dist_px": 23.8,
+      "page": 2
+    },
+    {
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 525.1,
+      "y": 515.0,
+      "label_dist_px": 27.6,
+      "page": 2
+    },
+    {
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1656.4,
+      "y": 562.1,
+      "label_dist_px": 19.2,
+      "page": 2
+    },
+    {
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 205.5,
+      "y": 592.7,
+      "label_dist_px": 27.1,
+      "page": 2
+    },
+    {
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 441.0,
+      "y": 598.6,
+      "label_dist_px": 38.1,
+      "page": 2
+    },
+    {
+      "value": 5,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "x": 390.1,
+      "y": 613.0,
+      "label_dist_px": 40.7,
+      "page": 2
+    },
+    {
+      "value": 4,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 161.7,
+      "y": 625.6,
+      "label_dist_px": 46.4,
+      "page": 2
+    },
+    {
+      "value": 15,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "x": 234.0,
+      "y": 677.6,
+      "label_dist_px": 22.6,
+      "page": 2
+    },
+    {
+      "value": 17,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 1099.4,
+      "y": 911.1,
+      "label_dist_px": 24.1,
+      "page": 3
+    },
+    {
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 705.1,
+      "y": 958.6,
+      "label_dist_px": 20.7,
+      "page": 3
+    },
+    {
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 501.5,
+      "y": 1182.7,
+      "label_dist_px": 21.1,
+      "page": 3
+    },
+    {
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "x": 393.6,
+      "y": 1295.2,
+      "label_dist_px": 21.0,
+      "page": 3
+    }
+  ],
+  "cables": [
+    {
+      "id": "SPE2048",
+      "context": "P1 P3 P3 P1 SPE2048 R7 / 0 0 HP37-36 SPE2048D / 0 0 / 0 0 46 23 17 17 EVEREST RD KINGSTON RD 40 M 30"
+    },
+    {
+      "id": "SPE2048DD",
+      "context": "PS SCANNED FD RN RF Ports 195996 195996 4 FD RN RF Ports 195996 195997 6 123879 123879 1 FD RN RF Ports 123879 195995 3 ASBUILT T196593 PT6_46dB_587HP R7 FTG R7 R7 MOD P1 / 1 4 SPE2048DD / 4 4 / 0 0 / 0 0 42 26 192 25 28 1 2 3 4 5 6 123878_SC 123878 RD 12 57 58 23 14 20 2 90 / 12.7 11.41 10 ALX (860MHz) 28.2 20.0"
+    },
+    {
+      "id": "SPE2048D",
+      "context": "P1 P3 R7 P1 SPE2048 R7 R7 / 4 4 SPE2048D / 0 0 / 0 0 23 22 17 19 DANFORTH RD KINGSTON RD 42 40 M 11 2 33.6 41.4 44.1 30"
+    },
+    {
+      "id": "FC-96F",
+      "context": "EVEREST RD FORCED ASBUILT FORCED ASBUILT T196763 R7 R7 R7 R7 / 0 0 HP_P200 HP_P4 / 4 4 / 3 4 / 4 4 INBUILD 20 1 30 68 41 FC-96F 8x12: total len : 166 total asbuilt len : 0 KINGSTON RD GLEN EVEREST AYLESFORD 6 4 2188 14 23 MEQ42-2 15.1 17.2 14.9 34.0 42.9 46.0 34.1 36.4 20.0 20.0 1 89.8 10077485 860 34.0 42.9 46.0"
+    },
+    {
+      "id": "PIR48",
+      "context": "T212939 - 10126534 P1 P1 P1 P1 P1 AURORA NC4000 2X4 PT1_46dB_69HP PT3_46dB_279HP PT4_38dB_114HP P1 TV104 / 0 0 HP_P87-33 / 5 8 27 68 48 40 PIR48 :10305340 total len : 621 FC-36F 3x12 :10305346 len : 17 10132876 RD DANFORTH AVE AYLESFORD 20 18 16 14 62 15 10048819 197 NAVICOR MEQ-0 19.0 19.0 860"
+    },
+    {
+      "id": "FC-36F",
+      "context": "T212939 10126534 P1 P1 P1 P1 P1 SEGM TYPE3 ASBUILT T175170 AURORA NC4000 2X4 SEGM TYPE3 R7 / 0 0 HP_P87-33 / 0 0 40 17 PIR48 total FC-36F 3x12 total len : 17 10132876 KINGSTON RD DANFORTH 14 62 2 10164995 10048819 SPB8~1 SEQ8~6 18.3 22.8 NAVICOR 19.2 34.0 42.9 46.0 10164995 NC4000S2 123878 860 89.9"
+    },
+    {
+      "id": "PIR48",
+      "context": "EVEREST RD PT6_46dB_336HP PT6_46dB_587HP R7 / 0 0 HP_P55 / 0 0 40 49 30 25 30 PIR48 :10305375 total len : 1500 RD GLEN EVEREST 53 55 4 6 54 SXP-8 CEQ9 THPL6~5 REQ-0 10 32.6 24.9 ALX (860MHz) 30.8 34.0 42.9 46.0 29.3 29.1 20.0 20.0 1 89.5 10164995 860"
+    },
+    {
+      "id": "SPE2048D",
+      "context": "PANEL DESIGN N.T.S. 1ST GROUND OFFICE LOBBY RET. SUITE BASE PHONE RM OFFICE IN COMING FEED FROM SPE2048D SMT 113133 1 C P3.625 160m"
+    },
+    {
+      "id": "SPE2048D",
+      "context": "TYPICAL FLOOR PLAN N.T.S. IN COMING FEED FROM SPE2048D SMT 113133 P3.625 160m"
+    },
+    {
+      "id": "SPE2048D",
+      "context": "9m P3 .625 307 314 308B 308 308C 312 SPARE SPARE SPARE SPARE SPARE SPARE EMAIL: (416)446-6665 Barbara.Sintoski@rci.rogers.com BARBARA SINTOSKI PRINT NAME: TITLE: PHONE: THE SIGNATURE BELOW ALLOWS ROGERS CABLE SYSTEMS TO BEGIN CONSTRUCTION AS INDICATED IN THE DRAWING NAME: DATE: ASBUILT PANEL 4 IN COMING FEED FROM SPE2048D SMT 113133 4 8 7 6 5 3 4 8 7 6 5 3 4 8 7 6 5 SUITE SPIG 2 3 4 1 TAP 8 7 6 5 318 320 322 324 326 328 333 SUITE SPIG 2 3 4 1 TAP 8 7 6 5 317 319 321 323 325 327 329 331 / 0 0 / 0 0 / 32 32 35 4 4 10489862 SXP-11 CEQ3 THPL9~5 REQ-1.5 160 31.5 28.2 ALX (860MHz) 31.0 34.0 42.9 46.0 24.2 25.6 20.0 20.0 3 84.5 10164995 860 10489863 SXP-11 CEQ3 THPL9~0 REQ-3 164 31.2 28.1 ALX (860MHz) 30.8 34.0 42.9 46.0 24.2 25.7 20.0 20.0 3 84.5 10164995 860 29.6 30.8 35 8.7 16.4 18.5 0"
+    },
+    {
+      "id": "SPE2048DD",
+      "context": "10126534 ST RD PS SCANNED P1 P1 P1 SEGM TY ASBUILT T175170 6dB_336HP SEGM TY ASBUILT T196593 PT6_46dB_587HP R7 FTG R7 R7 R7 R7 MOD P1 / 0 0 / 0 0 HP_P55 HP_P87-33 / 1 4 SPE2048DD / 4 4 / 0 0 / 0 0 / 0 0 / 0 0 42 0 26 192 30 25 40 17 28 1 1 2 3 4 5 6 123878_SC FC-36F total len PIR48 :10305375 total len : 1500 123878 5 10132876 KINGSTON D 55 57 54 58 23 14 20 2 2 10164995 90 / 12.7 11.41 (BURIED) P3 148m MHz Strobe: 550 750 50 13.0 21.7 23.5 STR.2 STR.1 1 12.5 21.2 23.0 2 8 (CLIPPED) Strobe: P1 41m INCOMING FEED P1 16m 2"
+    },
+    {
+      "id": "PIR48",
+      "context": "10126534 KINGSTON P1 P1 P1 P1 P1 SEGM TY ASBUILT T175170 SEGM TY ASBUILT T196593 PT1_46dB_69HP PT3_46dB_279HP PT4_38dB_114HP P1 R7 MOD / 0 0 HP_P87-33 / 0 0 42 37 120 27 17 26 40 17 1 2 3 4 5 6 PIR48 :10305340 total len : 621 FC-36F 3x12 :10305346 total len : 17 123878 10132876 KINGSTON RD DANFORTH AVE RD 62 2 10164995 90 / 12.7 SPB8~13 SCS8~7 SPBR8~14 MEQ-0 30.4 24.4 27.9 26.0 34.9 38.0 20.4 21.4 19.0 19.0 1 88.4 DUMMY-2 10164995 860 23.2 21.4 STR.2 STR.1 0 ES 16 41 PAD RF In Strobe: 1 2 3 41 Strobe: In RF PAD 16 ES 21.4 23.2 MHz ES 16 PAD Strobe: 550 750 0 21.7 23.5 STR.2 STR.1 In RF 38 1 21.2 23.0 2 8 ES PAD 3 Strobe: In RF 38 750 550 MHz P1 SXP-6 CEQ-6 SXP-4 REQ-1.5 66 34.9 28.9 ALX (860MHz) 33.5 34.0 42.9 46.0 T 24.0 25.0 36.5 36.5 89.6 10164995 860 2 LLS103 2 P1 SXP-9 CEQ7.5 THPL6~5 REQ-1.5 66 31.3 25.3 ALX (860MHz) 29.1 34.0 42.9 46.0 27.7 28.5 20.0 20.0 1 89.6 10164995 860"
+    },
+    {
+      "id": "FC-36F",
+      "context": "10126534 PS SCANNED P1 P1 P1 P1 P1 SEGM TY ASBUILT T175170 SEGM TY ASBUILT T196593 PT1_46dB_69HP PT3_46dB_279HP PT4_38dB_114HP R7 P1 R7 MOD P1 / 0 0 HP_P87-33 SPE2048DD / 4 4 / 0 0 / 0 0 / 0 0 42 37 120 27 26 192 40 17 28 1 1 2 3 4 5 6 123878_SC PIR48 :10305340 total len : 621 FC-36F 3x12 :10305346 total len : 17 123878 10132876 KINGSTON RD DANFORTH AVE RD 57 58 62 23 14 2 10164995 90 / 12.7 11.41 SPBR8~14 MEQ-0 26.0 34.9 38.0 20.4 21.4 19.0 19.0 1 88.4 860 MHz ES 16 PAD Strobe: 550 750 50 0 13.0 21.7 23.5 STR.2 STR.1 In RF 1 12.5 21.2 23.0 2 8 ES PAD 3 (CLIPPED) Strobe: In RF 38 16m P1 SXP-6 CEQ-6 SXP-4 REQ-1.5 66 34.9 28.9 ALX (860MHz) 33.5 34.0 42.9 46.0 T 24.0 25.0 36.5 36.5 89.6 10164995 860 2 LLS103 2 P1 SXP-9 CEQ7.5 THPL6~5 REQ-1.5 66 31.3 25.3 ALX (860MHz) 29.1 34.0 42.9 46.0 27.7 28.5 20.0 20.0 1 89.6 10164995 860"
+    },
+    {
+      "id": "PIR48",
+      "context": "ST RD PS SCANNED 6dB_336HP PT6_46dB_587HP R7 FTG R7 R7 R7 MOD P1 / 0 0 HP_P55 / 1 4 SPE2048DD / 4 4 / 0 0 / 0 0 / 0 0 0 192 30 25 28 1 4 5 6 123878_SC PIR48 :10305375 total len : 1500 5 D 55 57 54 58 23 14 20 2 90 / 12.7 11.41 13.0 (BURIED) P3 148m 50 13.0 12.5 (CLIPPED) METERS SYMBOL BY DESC DESCRIPTION P1 41m INCOMING FEED SYMBOL DESC DESC DESC QTY SYMBOL SYMBOL SYMBOL P1 16m 50 QTY SPLITTERS QTY"
+    }
+  ]
+}

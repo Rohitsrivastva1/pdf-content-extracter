@@ -1,0 +1,181 @@
+"""
+Tap Verifier — renders a crop around a SPIGOT TAP symbol.
+
+Draws:
+  - RED circle   around the tap VALUE (number inside the square)
+  - GREEN circle around the spigot label (2/2, 4/4, 8/8)
+
+Usage:
+    python3 verify_tap.py              → tap value 14 (default)
+    python3 verify_tap.py 14           → find tap with value 14
+    python3 verify_tap.py sandown      → crop Sandown Ln area (user example)
+    python3 verify_tap.py all            → save crops for every detected tap
+"""
+
+import sys
+import fitz
+import json
+import math
+import os
+
+PDF_PATH  = "/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf"
+JSON_PATH = "/Users/rohitsrivastava/Desktop/hh/equipment_report.json"
+OUT_DIR   = "/Users/rohitsrivastava/Desktop/hh/tap_crops"
+ZOOM      = 4.0
+CROP_PAD  = 100
+
+RED   = (0.9, 0.1, 0.1)
+GREEN = (0.1, 0.7, 0.2)
+
+os.makedirs(OUT_DIR, exist_ok=True)
+
+with open(JSON_PATH) as f:
+    report = json.load(f)
+
+taps = report["taps"]
+
+
+def get_spans(page):
+    spans = []
+    for block in page.get_text("dict")["blocks"]:
+        if block["type"] != 0:
+            continue
+        for line in block["lines"]:
+            for span in line["spans"]:
+                t = span["text"].strip()
+                if t:
+                    b = span["bbox"]
+                    spans.append({
+                        "text": t, "bbox": b, "size": span["size"],
+                        "x": (b[0]+b[2])/2, "y": (b[1]+b[3])/2,
+                    })
+    return spans
+
+
+def find_label_center(spans, label, near_x, near_y, radius=80):
+    """Find spigot label position nearest to tap."""
+    targets = []
+    for slash in spans:
+        if slash["text"] != "/":
+            continue
+        for above in spans:
+            if not above["text"].isdigit():
+                continue
+            if abs(above["x"] - slash["x"]) > 5:
+                continue
+            gap = slash["y"] - above["y"]
+            if gap < 0 or gap > 12:
+                continue
+            for below in spans:
+                if not below["text"].isdigit():
+                    continue
+                if abs(below["x"] - slash["x"]) > 5:
+                    continue
+                gap2 = below["y"] - slash["y"]
+                if gap2 < 0 or gap2 > 12:
+                    continue
+                raw = f"{above['text']}/{below['text']}"
+                if raw == label or (label == "8/8" and raw == "7/8"):
+                    d = math.hypot(slash["x"] - near_x, slash["y"] - near_y)
+                    if d < radius:
+                        targets.append((slash["x"], slash["y"], d))
+    if not targets:
+        return None
+    targets.sort(key=lambda x: x[2])
+    return targets[0][0], targets[0][1]
+
+
+def annotate_and_crop(page, tap, spans, out_path):
+    cx, cy = tap["x"], tap["y"]
+
+    shape = page.new_shape()
+
+    # Red circle on tap VALUE
+    shape.draw_circle((cx, cy), 14)
+    shape.finish(color=RED, width=2.0)
+
+    # Green circle on spigot label
+    lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy)
+    if lbl_pos:
+        shape.draw_circle(lbl_pos, 12)
+        shape.finish(color=GREEN, width=1.5)
+
+    shape.commit()
+
+    rect = fitz.Rect(cx - CROP_PAD, cy - CROP_PAD, cx + CROP_PAD, cy + CROP_PAD)
+    rect &= page.rect
+    mat = fitz.Matrix(ZOOM, ZOOM)
+    pix = page.get_pixmap(matrix=mat, clip=rect, colorspace=fitz.csRGB)
+    pix.save(out_path)
+    return out_path
+
+
+def save_sandown_overview():
+    """Save wide crop of Sandown Ln area with all taps marked."""
+    doc = fitz.open(PDF_PATH)
+    page = doc[0]
+    spans = get_spans(page)
+
+    sandown_taps = [t for t in taps if t.get("page") == 1 and 580 < t["x"] < 820 and 150 < t["y"] < 520]
+
+    shape = page.new_shape()
+    for tap in sandown_taps:
+        cx, cy = tap["x"], tap["y"]
+        shape.draw_circle((cx, cy), 14)
+        shape.finish(color=RED, width=2.0)
+        lbl = find_label_center(spans, tap["spigot_label"], cx, cy)
+        if lbl:
+            shape.draw_circle(lbl, 12)
+            shape.finish(color=GREEN, width=1.5)
+    shape.commit()
+
+    rect = fitz.Rect(560, 140, 820, 530)
+    mat = fitz.Matrix(3.0, 3.0)
+    out = os.path.join(OUT_DIR, "sandown_area.png")
+    page.get_pixmap(matrix=mat, clip=rect, colorspace=fitz.csRGB).save(out)
+    print(f"Sandown overview → {out}")
+    print(f"  Taps marked: {len(sandown_taps)}")
+    for t in sorted(sandown_taps, key=lambda x: x["y"]):
+        print(f"    value={t['value']}  {t['type']}  label={t['spigot_label']}")
+
+
+arg = sys.argv[1] if len(sys.argv) > 1 else "14"
+
+if arg == "sandown":
+    save_sandown_overview()
+    sys.exit(0)
+
+if arg == "all":
+    tap_list = taps
+else:
+    val = int(arg)
+    tap_list = [t for t in taps if t["value"] == val]
+    if not tap_list:
+        print(f"No tap with value {val} found.")
+        sys.exit(1)
+
+doc = fitz.open(PDF_PATH)
+
+for tap in tap_list:
+    page_num = tap.get("page", 1) - 1
+    fresh = fitz.open(PDF_PATH)
+    page = fresh[page_num]
+    spans = get_spans(page)
+
+    fname = f"tap_value_{tap['value']:02d}_p{tap['page']}_{round(tap['x'])}_{round(tap['y'])}.png"
+    out_path = os.path.join(OUT_DIR, fname)
+    annotate_and_crop(page, tap, spans, out_path)
+    fresh.close()
+
+    print(f"\n{'='*55}")
+    print(f"  Tap VALUE : {tap['value']}")
+    print(f"  Type      : {tap['type']}")
+    print(f"  Label     : {tap['spigot_label']}")
+    print(f"  Page      : {tap.get('page', 1)}")
+    print(f"  Position  : ({tap['x']}, {tap['y']})")
+    print(f"  Saved     : {out_path}")
+    print(f"{'='*55}")
+    print("  RED circle   = tap value (number in square)")
+    print("  GREEN circle = spigot type label (4/4, 8/8, etc.)")
+
+print(f"\nAll images in: {OUT_DIR}")

@@ -1,0 +1,949 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2485561,
+          43.7097659
+        ]
+      },
+      "properties": {
+        "value": 18,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2498044,
+          43.7092113
+        ]
+      },
+      "properties": {
+        "value": 14,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2679997,
+          43.6947459
+        ]
+      },
+      "properties": {
+        "value": 18,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2510903,
+          43.7086834
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2675631,
+          43.6959264
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2535118,
+          43.7078104
+        ]
+      },
+      "properties": {
+        "value": 18,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.229371,
+          43.7277453
+        ]
+      },
+      "properties": {
+        "value": 8,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2791216,
+          43.6873754
+        ]
+      },
+      "properties": {
+        "value": 18,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2556638,
+          43.7069188
+        ]
+      },
+      "properties": {
+        "value": 14,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1954374,
+          43.756308
+        ]
+      },
+      "properties": {
+        "value": 4,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1926264,
+          43.7586395
+        ]
+      },
+      "properties": {
+        "value": 15,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1930855,
+          43.7583395
+        ]
+      },
+      "properties": {
+        "value": 17,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2012023,
+          43.7518895
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2776993,
+          43.6895709
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2579333,
+          43.705964
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1903018,
+          43.7611195
+        ]
+      },
+      "properties": {
+        "value": 15,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2315777,
+          43.7276684
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2766187,
+          43.6912683
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2164798,
+          43.7405952
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2610382,
+          43.704549
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2031003,
+          43.7518337
+        ]
+      },
+      "properties": {
+        "value": 3,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2333629,
+          43.7272161
+        ]
+      },
+      "properties": {
+        "value": 14,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1992725,
+          43.7551789
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2620355,
+          43.7040644
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2328209,
+          43.7279584
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2255523,
+          43.7350037
+        ]
+      },
+      "properties": {
+        "value": 17,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2070324,
+          43.7501499
+        ]
+      },
+      "properties": {
+        "value": 17,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2244081,
+          43.736311
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2454254,
+          43.7199057
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2452543,
+          43.7202439
+        ]
+      },
+      "properties": {
+        "value": 14,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1822703,
+          43.7715789
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2438897,
+          43.7214697
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2053845,
+          43.7532876
+        ]
+      },
+      "properties": {
+        "value": 18,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2053924,
+          43.7534395
+        ]
+      },
+      "properties": {
+        "value": 17,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.205024,
+          43.7538207
+        ]
+      },
+      "properties": {
+        "value": 18,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2156246,
+          43.7453711
+        ]
+      },
+      "properties": {
+        "value": 12,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2295431,
+          43.7341284
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2220573,
+          43.741057
+        ]
+      },
+      "properties": {
+        "value": 12,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2212591,
+          43.7418598
+        ]
+      },
+      "properties": {
+        "value": 12,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2218191,
+          43.7414667
+        ]
+      },
+      "properties": {
+        "value": 14,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.247989,
+          43.7202944
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.1948313,
+          43.7643013
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2121618,
+          43.7504083
+        ]
+      },
+      "properties": {
+        "value": 6,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2103882,
+          43.7521484
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.26955,
+          43.6937177
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.255303,
+          43.7054547
+        ]
+      },
+      "properties": {
+        "value": 6,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2545049,
+          43.7065471
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2686705,
+          43.6950348
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2607861,
+          43.7031712
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2015301,
+          43.7519308
+        ]
+      },
+      "properties": {
+        "value": 23,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2778697,
+          43.6900164
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2655198,
+          43.7001399
+        ]
+      },
+      "properties": {
+        "value": 21,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2682482,
+          43.6980587
+        ]
+      },
+      "properties": {
+        "value": 5,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "7/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2802949,
+          43.6883652
+        ]
+      },
+      "properties": {
+        "value": 4,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2766928,
+          43.6918151
+        ]
+      },
+      "properties": {
+        "value": 15,
+        "type": "8-SPIGOT TAP",
+        "spigot_label": "8/8",
+        "page": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2321092,
+          43.7304598
+        ]
+      },
+      "properties": {
+        "value": 17,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2530033,
+          43.7139007
+        ]
+      },
+      "properties": {
+        "value": 11,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.264545,
+          43.7067102
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.2706381,
+          43.7028568
+        ]
+      },
+      "properties": {
+        "value": 20,
+        "type": "4-SPIGOT TAP",
+        "spigot_label": "4/4",
+        "page": 3
+      }
+    }
+  ]
+}
