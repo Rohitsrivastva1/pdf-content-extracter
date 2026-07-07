@@ -1,29 +1,29 @@
 {
   "source_pdf": "/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf",
-  "note": "Tap VALUE = number inside square symbol (dB rating). Tap TYPE = from nearby circle label 2/2, 4/4, or 8/8.",
-  "total_spigot_taps": 59,
+  "note": "Tap VALUE = number inside square symbol (dB rating). Tap TYPE = from nearby circle label 2/2, 4/4, or 8/8. Pairing = one-to-one matching within spatial clusters.",
+  "total_spigot_taps": 41,
   "tap_type_counts": {
-    "8-SPIGOT TAP": 27,
-    "4-SPIGOT TAP": 32,
+    "8-SPIGOT TAP": 16,
+    "4-SPIGOT TAP": 25,
     "2-SPIGOT TAP": 0
   },
   "taps": [
     {
       "value": 18,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
       "x": 733.4,
       "y": 173.9,
-      "label_dist_px": 29.2,
+      "label_dist_px": 58.8,
       "page": 1
     },
     {
       "value": 14,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
       "x": 713.0,
       "y": 220.7,
-      "label_dist_px": 29.0,
+      "label_dist_px": 59.1,
       "page": 1
     },
     {
@@ -33,15 +33,6 @@
       "x": 369.3,
       "y": 257.5,
       "label_dist_px": 29.4,
-      "page": 1
-    },
-    {
-      "value": 11,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 692.3,
-      "y": 273.3,
-      "label_dist_px": 62.6,
       "page": 1
     },
     {
@@ -99,39 +90,12 @@
       "page": 1
     },
     {
-      "value": 15,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 1821.9,
-      "y": 506.7,
-      "label_dist_px": 12.3,
-      "page": 1
-    },
-    {
-      "value": 17,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 1813.7,
-      "y": 514.2,
-      "label_dist_px": 18.7,
-      "page": 1
-    },
-    {
       "value": 11,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
       "x": 1660.4,
       "y": 530.9,
       "label_dist_px": 26.2,
-      "page": 1
-    },
-    {
-      "value": 23,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
-      "x": 204.5,
-      "y": 533.6,
-      "label_dist_px": 66.8,
       "page": 1
     },
     {
@@ -198,24 +162,6 @@
       "page": 1
     },
     {
-      "value": 14,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 1059.4,
-      "y": 686.4,
-      "label_dist_px": 46.8,
-      "page": 1
-    },
-    {
-      "value": 23,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 1709.6,
-      "y": 704.5,
-      "label_dist_px": 33.0,
-      "page": 1
-    },
-    {
       "value": 20,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
@@ -252,30 +198,12 @@
       "page": 1
     },
     {
-      "value": 21,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 1242.9,
-      "y": 868.1,
-      "label_dist_px": 64.7,
-      "page": 1
-    },
-    {
       "value": 23,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
       "x": 848.1,
       "y": 941.3,
       "label_dist_px": 35.2,
-      "page": 1
-    },
-    {
-      "value": 14,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 852.8,
-      "y": 961.4,
-      "label_dist_px": 24.6,
       "page": 1
     },
     {
@@ -288,39 +216,12 @@
       "page": 1
     },
     {
-      "value": 20,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 879.6,
-      "y": 972.9,
-      "label_dist_px": 12.3,
-      "page": 1
-    },
-    {
       "value": 18,
       "type": "8-SPIGOT TAP",
       "spigot_label": "8/8",
       "x": 1615.7,
       "y": 1017.0,
       "label_dist_px": 29.2,
-      "page": 1
-    },
-    {
-      "value": 17,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 1616.7,
-      "y": 1033.0,
-      "label_dist_px": 19.2,
-      "page": 1
-    },
-    {
-      "value": 18,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 1624.3,
-      "y": 1041.2,
-      "label_dist_px": 25.0,
       "page": 1
     },
     {
@@ -351,24 +252,6 @@
       "page": 1
     },
     {
-      "value": 12,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 1324.5,
-      "y": 1169.7,
-      "label_dist_px": 51.4,
-      "page": 1
-    },
-    {
-      "value": 14,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 1314.3,
-      "y": 1176.1,
-      "label_dist_px": 53.7,
-      "page": 1
-    },
-    {
       "value": 11,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
@@ -396,15 +279,6 @@
       "page": 1
     },
     {
-      "value": 23,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
-      "x": 1541.8,
-      "y": 1314.2,
-      "label_dist_px": 49.9,
-      "page": 1
-    },
-    {
       "value": 21,
       "type": "8-SPIGOT TAP",
       "spigot_label": "7/8",
@@ -420,24 +294,6 @@
       "x": 613.6,
       "y": 294.0,
       "label_dist_px": 41.2,
-      "page": 2
-    },
-    {
-      "value": 21,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 632.0,
-      "y": 338.7,
-      "label_dist_px": 26.4,
-      "page": 2
-    },
-    {
-      "value": 21,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
-      "x": 362.6,
-      "y": 342.0,
-      "label_dist_px": 23.8,
       "page": 2
     },
     {
@@ -474,24 +330,6 @@
       "x": 441.0,
       "y": 598.6,
       "label_dist_px": 38.1,
-      "page": 2
-    },
-    {
-      "value": 5,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
-      "x": 390.1,
-      "y": 613.0,
-      "label_dist_px": 40.7,
-      "page": 2
-    },
-    {
-      "value": 4,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 161.7,
-      "y": 625.6,
-      "label_dist_px": 46.4,
       "page": 2
     },
     {
@@ -597,5 +435,877 @@
       "id": "PIR48",
       "context": "ST RD PS SCANNED 6dB_336HP PT6_46dB_587HP R7 FTG R7 R7 R7 MOD P1 / 0 0 HP_P55 / 1 4 SPE2048DD / 4 4 / 0 0 / 0 0 / 0 0 0 192 30 25 28 1 4 5 6 123878_SC PIR48 :10305375 total len : 1500 5 D 55 57 54 58 23 14 20 2 90 / 12.7 11.41 13.0 (BURIED) P3 148m 50 13.0 12.5 (CLIPPED) METERS SYMBOL BY DESC DESCRIPTION P1 41m INCOMING FEED SYMBOL DESC DESC DESC QTY SYMBOL SYMBOL SYMBOL P1 16m 50 QTY SPLITTERS QTY"
     }
-  ]
+  ],
+  "equipment": [
+    {
+      "id": "SPIG_001_P1_733_174",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 18,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 733.4,
+        "y": 173.9
+      },
+      "geo": {
+        "lat": 43.7045641,
+        "lng": -79.2528975
+      },
+      "confidence": 0.5,
+      "label_dist_px": 58.8,
+      "crop_filename": "tap_value_18_p1_733_174.png",
+      "crop_image": "../tap_crops/tap_value_18_p1_733_174.png"
+    },
+    {
+      "id": "SPIG_002_P1_713_221",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 14,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "page": 1,
+      "pdf": {
+        "x": 713.0,
+        "y": 220.7
+      },
+      "geo": {
+        "lat": 43.7043992,
+        "lng": -79.2531575
+      },
+      "confidence": 0.5,
+      "label_dist_px": 59.1,
+      "crop_filename": "tap_value_14_p1_713_221.png",
+      "crop_image": "../tap_crops/tap_value_14_p1_713_221.png"
+    },
+    {
+      "id": "SPIG_003_P1_369_258",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 369.3,
+        "y": 257.5
+      },
+      "geo": {
+        "lat": 43.7040037,
+        "lng": -79.255423
+      },
+      "confidence": 0.633,
+      "label_dist_px": 29.4,
+      "crop_filename": "tap_value_18_p1_369_258.png",
+      "crop_image": "../tap_crops/tap_value_18_p1_369_258.png"
+    },
+    {
+      "id": "SPIG_004_P1_384_341",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 383.6,
+        "y": 340.9
+      },
+      "geo": {
+        "lat": 43.7037509,
+        "lng": -79.2555677
+      },
+      "confidence": 0.503,
+      "label_dist_px": 39.8,
+      "crop_filename": "tap_value_23_p1_384_341.png",
+      "crop_image": "../tap_crops/tap_value_23_p1_384_341.png"
+    },
+    {
+      "id": "SPIG_005_P1_654_385",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 654.2,
+        "y": 384.6
+      },
+      "geo": {
+        "lat": 43.7038319,
+        "lng": -79.2539885
+      },
+      "confidence": 0.633,
+      "label_dist_px": 29.4,
+      "crop_filename": "tap_value_18_p1_654_385.png",
+      "crop_image": "../tap_crops/tap_value_18_p1_654_385.png"
+    },
+    {
+      "id": "SPIG_006_P1_1116_411",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 8,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1115.6,
+        "y": 410.9
+      },
+      "geo": {
+        "lat": 43.7041227,
+        "lng": -79.2511601
+      },
+      "confidence": 0.76,
+      "label_dist_px": 19.2,
+      "crop_filename": "tap_value_08_p1_1116_411.png",
+      "crop_image": "../tap_crops/tap_value_08_p1_1116_411.png"
+    },
+    {
+      "id": "SPIG_007_P1_170_429",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 169.9,
+        "y": 428.8
+      },
+      "geo": {
+        "lat": 43.7032989,
+        "lng": -79.2571593
+      },
+      "confidence": 0.713,
+      "label_dist_px": 23.0,
+      "crop_filename": "tap_value_18_p1_170_429.png",
+      "crop_image": "../tap_crops/tap_value_18_p1_170_429.png"
+    },
+    {
+      "id": "SPIG_008_P1_620_472",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 14,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 619.5,
+        "y": 471.8
+      },
+      "geo": {
+        "lat": 43.7035272,
+        "lng": -79.2544521
+      },
+      "confidence": 0.641,
+      "label_dist_px": 28.7,
+      "crop_filename": "tap_value_14_p1_620_472.png",
+      "crop_image": "../tap_crops/tap_value_14_p1_620_472.png"
+    },
+    {
+      "id": "SPIG_009_P1_1768_503",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 4,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 1768.1,
+        "y": 502.6
+      },
+      "geo": {
+        "lat": 43.7043613,
+        "lng": -79.2473135
+      },
+      "confidence": 0.5,
+      "label_dist_px": 65.1,
+      "crop_filename": "tap_value_04_p1_1768_503.png",
+      "crop_image": "../tap_crops/tap_value_04_p1_1768_503.png"
+    },
+    {
+      "id": "SPIG_010_P1_1660_531",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1660.4,
+        "y": 530.9
+      },
+      "geo": {
+        "lat": 43.7041842,
+        "lng": -79.2480706
+      },
+      "confidence": 0.672,
+      "label_dist_px": 26.2,
+      "crop_filename": "tap_value_11_p1_1660_531.png",
+      "crop_image": "../tap_crops/tap_value_11_p1_1660_531.png"
+    },
+    {
+      "id": "SPIG_011_P1_583_562",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 582.8,
+        "y": 562.3
+      },
+      "geo": {
+        "lat": 43.7032105,
+        "lng": -79.2549376
+      },
+      "confidence": 0.639,
+      "label_dist_px": 28.9,
+      "crop_filename": "tap_value_11_p1_583_562.png",
+      "crop_image": "../tap_crops/tap_value_11_p1_583_562.png"
+    },
+    {
+      "id": "SPIG_012_P1_1870_566",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 15,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 1870.4,
+        "y": 565.9
+      },
+      "geo": {
+        "lat": 43.7042436,
+        "lng": -79.2468481
+      },
+      "confidence": 0.812,
+      "label_dist_px": 15.0,
+      "crop_filename": "tap_value_15_p1_1870_566.png",
+      "crop_image": "../tap_crops/tap_value_15_p1_1870_566.png"
+    },
+    {
+      "id": "SPIG_013_P1_1086_585",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1086.1,
+        "y": 585.0
+      },
+      "geo": {
+        "lat": 43.7035468,
+        "lng": -79.2518355
+      },
+      "confidence": 0.619,
+      "label_dist_px": 30.5,
+      "crop_filename": "tap_value_11_p1_1086_585.png",
+      "crop_image": "../tap_crops/tap_value_11_p1_1086_585.png"
+    },
+    {
+      "id": "SPIG_014_P1_231_616",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 20,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "page": 1,
+      "pdf": {
+        "x": 231.0,
+        "y": 616.2
+      },
+      "geo": {
+        "lat": 43.7027543,
+        "lng": -79.2573022
+      },
+      "confidence": 0.608,
+      "label_dist_px": 31.4,
+      "crop_filename": "tap_value_20_p1_231_616.png",
+      "crop_image": "../tap_crops/tap_value_20_p1_231_616.png"
+    },
+    {
+      "id": "SPIG_015_P1_1378_648",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1378.0,
+        "y": 647.9
+      },
+      "geo": {
+        "lat": 43.7035842,
+        "lng": -79.2501763
+      },
+      "confidence": 0.688,
+      "label_dist_px": 25.0,
+      "crop_filename": "tap_value_20_p1_1378_648.png",
+      "crop_image": "../tap_crops/tap_value_20_p1_1378_648.png"
+    },
+    {
+      "id": "SPIG_016_P1_532_675",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 531.8,
+        "y": 675.1
+      },
+      "geo": {
+        "lat": 43.7028115,
+        "lng": -79.2555758
+      },
+      "confidence": 0.545,
+      "label_dist_px": 36.4,
+      "crop_filename": "tap_value_23_p1_532_675.png",
+      "crop_image": "../tap_crops/tap_value_23_p1_532_675.png"
+    },
+    {
+      "id": "SPIG_017_P1_1635_682",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 3,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1635.1,
+        "y": 681.7
+      },
+      "geo": {
+        "lat": 43.7036856,
+        "lng": -79.2486541
+      },
+      "confidence": 0.5,
+      "label_dist_px": 45.7,
+      "crop_filename": "tap_value_03_p1_1635_682.png",
+      "crop_image": "../tap_crops/tap_value_03_p1_1635_682.png"
+    },
+    {
+      "id": "SPIG_018_P1_515_708",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 515.2,
+        "y": 708.3
+      },
+      "geo": {
+        "lat": 43.7026928,
+        "lng": -79.2557736
+      },
+      "confidence": 0.772,
+      "label_dist_px": 18.2,
+      "crop_filename": "tap_value_20_p1_515_708.png",
+      "crop_image": "../tap_crops/tap_value_20_p1_515_708.png"
+    },
+    {
+      "id": "SPIG_019_P1_1072_717",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1071.9,
+        "y": 716.8
+      },
+      "geo": {
+        "lat": 43.7031174,
+        "lng": -79.2522956
+      },
+      "confidence": 0.53,
+      "label_dist_px": 37.6,
+      "crop_filename": "tap_value_11_p1_1072_717.png",
+      "crop_image": "../tap_crops/tap_value_11_p1_1072_717.png"
+    },
+    {
+      "id": "SPIG_020_P1_1218_830",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 17,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1218.4,
+        "y": 830.2
+      },
+      "geo": {
+        "lat": 43.7028767,
+        "lng": -79.2516931
+      },
+      "confidence": 0.723,
+      "label_dist_px": 22.2,
+      "crop_filename": "tap_value_17_p1_1218_830.png",
+      "crop_image": "../tap_crops/tap_value_17_p1_1218_830.png"
+    },
+    {
+      "id": "SPIG_021_P1_1571_836",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 17,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1571.3,
+        "y": 835.5
+      },
+      "geo": {
+        "lat": 43.7031462,
+        "lng": -79.2494881
+      },
+      "confidence": 0.691,
+      "label_dist_px": 24.7,
+      "crop_filename": "tap_value_17_p1_1571_836.png",
+      "crop_image": "../tap_crops/tap_value_17_p1_1571_836.png"
+    },
+    {
+      "id": "SPIG_022_P1_848_941",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 848.1,
+        "y": 941.3
+      },
+      "geo": {
+        "lat": 43.7022241,
+        "lng": -79.2543351
+      },
+      "confidence": 0.56,
+      "label_dist_px": 35.2,
+      "crop_filename": "tap_value_23_p1_848_941.png",
+      "crop_image": "../tap_crops/tap_value_23_p1_848_941.png"
+    },
+    {
+      "id": "SPIG_023_P1_2052_962",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 2051.7,
+        "y": 961.7
+      },
+      "geo": {
+        "lat": 43.7031357,
+        "lng": -79.2468213
+      },
+      "confidence": 0.68,
+      "label_dist_px": 25.6,
+      "crop_filename": "tap_value_20_p1_2052_962.png",
+      "crop_image": "../tap_crops/tap_value_20_p1_2052_962.png"
+    },
+    {
+      "id": "SPIG_024_P1_1616_1017",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 18,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 1615.7,
+        "y": 1017.0
+      },
+      "geo": {
+        "lat": 43.7026067,
+        "lng": -79.2497195
+      },
+      "confidence": 0.635,
+      "label_dist_px": 29.2,
+      "crop_filename": "tap_value_18_p1_1616_1017.png",
+      "crop_image": "../tap_crops/tap_value_18_p1_1616_1017.png"
+    },
+    {
+      "id": "SPIG_025_P1_1424_1060",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 12,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 1423.9,
+        "y": 1060.4
+      },
+      "geo": {
+        "lat": 43.7023135,
+        "lng": -79.2510481
+      },
+      "confidence": 0.689,
+      "label_dist_px": 24.9,
+      "crop_filename": "tap_value_12_p1_1424_1060.png",
+      "crop_image": "../tap_crops/tap_value_12_p1_1424_1060.png"
+    },
+    {
+      "id": "SPIG_026_P1_1160_1071",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1159.7,
+        "y": 1070.6
+      },
+      "geo": {
+        "lat": 43.7020669,
+        "lng": -79.2527388
+      },
+      "confidence": 0.701,
+      "label_dist_px": 23.9,
+      "crop_filename": "tap_value_11_p1_1160_1071.png",
+      "crop_image": "../tap_crops/tap_value_11_p1_1160_1071.png"
+    },
+    {
+      "id": "SPIG_027_P1_1308_1154",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 12,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 1,
+      "pdf": {
+        "x": 1308.2,
+        "y": 1154.3
+      },
+      "geo": {
+        "lat": 43.701922,
+        "lng": -79.2520401
+      },
+      "confidence": 0.613,
+      "label_dist_px": 31.0,
+      "crop_filename": "tap_value_12_p1_1308_1154.png",
+      "crop_image": "../tap_crops/tap_value_12_p1_1308_1154.png"
+    },
+    {
+      "id": "SPIG_028_P1_817_1192",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 817.3,
+        "y": 1191.9
+      },
+      "geo": {
+        "lat": 43.7014046,
+        "lng": -79.2552339
+      },
+      "confidence": 0.531,
+      "label_dist_px": 37.5,
+      "crop_filename": "tap_value_11_p1_817_1192.png",
+      "crop_image": "../tap_crops/tap_value_11_p1_817_1192.png"
+    },
+    {
+      "id": "SPIG_029_P1_1834_1261",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1834.1,
+        "y": 1261.0
+      },
+      "geo": {
+        "lat": 43.7020103,
+        "lng": -79.2490322
+      },
+      "confidence": 0.614,
+      "label_dist_px": 30.9,
+      "crop_filename": "tap_value_23_p1_1834_1261.png",
+      "crop_image": "../tap_crops/tap_value_23_p1_1834_1261.png"
+    },
+    {
+      "id": "SPIG_030_P1_1506_1284",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 6,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 1,
+      "pdf": {
+        "x": 1505.9,
+        "y": 1284.4
+      },
+      "geo": {
+        "lat": 43.7016699,
+        "lng": -79.2511625
+      },
+      "confidence": 0.539,
+      "label_dist_px": 36.9,
+      "crop_filename": "tap_value_06_p1_1506_1284.png",
+      "crop_image": "../tap_crops/tap_value_06_p1_1506_1284.png"
+    },
+    {
+      "id": "SPIG_031_P2_342_281",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "page": 2,
+      "pdf": {
+        "x": 341.5,
+        "y": 281.3
+      },
+      "geo": {
+        "lat": 43.7039057,
+        "lng": -79.2556649
+      },
+      "confidence": 0.5,
+      "label_dist_px": 58.5,
+      "crop_filename": "tap_value_21_p2_342_281.png",
+      "crop_image": "../tap_crops/tap_value_21_p2_342_281.png"
+    },
+    {
+      "id": "SPIG_032_P2_614_294",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 6,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 2,
+      "pdf": {
+        "x": 613.6,
+        "y": 294.0
+      },
+      "geo": {
+        "lat": 43.7040862,
+        "lng": -79.253989
+      },
+      "confidence": 0.5,
+      "label_dist_px": 41.2,
+      "crop_filename": "tap_value_06_p2_614_294.png",
+      "crop_image": "../tap_crops/tap_value_06_p2_614_294.png"
+    },
+    {
+      "id": "SPIG_033_P2_525_515",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 2,
+      "pdf": {
+        "x": 525.1,
+        "y": 515.0
+      },
+      "geo": {
+        "lat": 43.7033137,
+        "lng": -79.2551675
+      },
+      "confidence": 0.655,
+      "label_dist_px": 27.6,
+      "crop_filename": "tap_value_21_p2_525_515.png",
+      "crop_image": "../tap_crops/tap_value_21_p2_525_515.png"
+    },
+    {
+      "id": "SPIG_034_P2_1656_562",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 23,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 2,
+      "pdf": {
+        "x": 1656.4,
+        "y": 562.1
+      },
+      "geo": {
+        "lat": 43.704082,
+        "lng": -79.2481836
+      },
+      "confidence": 0.76,
+      "label_dist_px": 19.2,
+      "crop_filename": "tap_value_23_p2_1656_562.png",
+      "crop_image": "../tap_crops/tap_value_23_p2_1656_562.png"
+    },
+    {
+      "id": "SPIG_035_P2_206_593",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 2,
+      "pdf": {
+        "x": 205.5,
+        "y": 592.7
+      },
+      "geo": {
+        "lat": 43.7028081,
+        "lng": -79.2573965
+      },
+      "confidence": 0.661,
+      "label_dist_px": 27.1,
+      "crop_filename": "tap_value_21_p2_206_593.png",
+      "crop_image": "../tap_crops/tap_value_21_p2_206_593.png"
+    },
+    {
+      "id": "SPIG_036_P2_441_599",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
+      "page": 2,
+      "pdf": {
+        "x": 441.0,
+        "y": 598.6
+      },
+      "geo": {
+        "lat": 43.7029804,
+        "lng": -79.2559317
+      },
+      "confidence": 0.524,
+      "label_dist_px": 38.1,
+      "crop_filename": "tap_value_21_p2_441_599.png",
+      "crop_image": "../tap_crops/tap_value_21_p2_441_599.png"
+    },
+    {
+      "id": "SPIG_037_P2_234_678",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 15,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 2,
+      "pdf": {
+        "x": 234.0,
+        "y": 677.6
+      },
+      "geo": {
+        "lat": 43.702562,
+        "lng": -79.2574561
+      },
+      "confidence": 0.718,
+      "label_dist_px": 22.6,
+      "crop_filename": "tap_value_15_p2_234_678.png",
+      "crop_image": "../tap_crops/tap_value_15_p2_234_678.png"
+    },
+    {
+      "id": "SPIG_038_P3_1099_911",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 17,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 3,
+      "pdf": {
+        "x": 1099.4,
+        "y": 911.1
+      },
+      "geo": {
+        "lat": 43.7025237,
+        "lng": -79.2526693
+      },
+      "confidence": 0.699,
+      "label_dist_px": 24.1,
+      "crop_filename": "tap_value_17_p3_1099_911.png",
+      "crop_image": "../tap_crops/tap_value_17_p3_1099_911.png"
+    },
+    {
+      "id": "SPIG_039_P3_705_959",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 11,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 3,
+      "pdf": {
+        "x": 705.1,
+        "y": 958.6
+      },
+      "geo": {
+        "lat": 43.7020532,
+        "lng": -79.2552833
+      },
+      "confidence": 0.741,
+      "label_dist_px": 20.7,
+      "crop_filename": "tap_value_11_p3_705_959.png",
+      "crop_image": "../tap_crops/tap_value_11_p3_705_959.png"
+    },
+    {
+      "id": "SPIG_040_P3_502_1183",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 3,
+      "pdf": {
+        "x": 501.5,
+        "y": 1182.7
+      },
+      "geo": {
+        "lat": 43.7011776,
+        "lng": -79.2571945
+      },
+      "confidence": 0.736,
+      "label_dist_px": 21.1,
+      "crop_filename": "tap_value_20_p3_502_1183.png",
+      "crop_image": "../tap_crops/tap_value_20_p3_502_1183.png"
+    },
+    {
+      "id": "SPIG_041_P3_394_1295",
+      "equipment": "SPIGOT TAP",
+      "subtype": "4-SPIGOT",
+      "value": 20,
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
+      "page": 3,
+      "pdf": {
+        "x": 393.6,
+        "y": 1295.2
+      },
+      "geo": {
+        "lat": 43.7007333,
+        "lng": -79.2581898
+      },
+      "confidence": 0.738,
+      "label_dist_px": 21.0,
+      "crop_filename": "tap_value_20_p3_394_1295.png",
+      "crop_image": "../tap_crops/tap_value_20_p3_394_1295.png"
+    }
+  ],
+  "total_equipment": 41,
+  "georef": {
+    "control_point_count": 4,
+    "max_error_m": 37.04,
+    "mean_error_m": 18.86,
+    "rmse_m": 21.93,
+    "warning": true,
+    "warning_message": "Control points require recalibration."
+  }
 }

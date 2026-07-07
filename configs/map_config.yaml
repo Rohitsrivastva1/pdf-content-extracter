@@ -1,0 +1,57 @@
+# Telecom GIS map configuration — equipment-agnostic styling
+
+map:
+  default_center_zoom: 15
+  output_html: maps/network_map.html
+  output_geojson: output/network.geojson
+  accuracy_report: output/georef_accuracy.json
+  warn_if_mean_error_m: 5.0
+
+tiles:
+  default: OpenStreetMap
+  layers:
+    - name: OpenStreetMap
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution: "© OpenStreetMap contributors"
+    - name: Google Streets
+      url: "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
+      attribution: "© Google"
+    - name: Carto Light
+      url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+      attribution: "© CartoDB"
+
+equipment_colors:
+  SPIGOT TAP:
+    "2-SPIGOT": "#2563eb"
+    "4-SPIGOT": "#2563eb"
+    "8-SPIGOT": "#16a34a"
+    default: "#6b7280"
+  NODE: "#dc2626"
+  AMPLIFIER: "#ea580c"
+  POLE: "#92400e"
+  CABINET: "#7c3aed"
+  SPLITTER: "#6b7280"
+  default: "#374151"
+
+filter_defaults:
+  SPIGOT TAP:
+    "4-SPIGOT": true
+    "8-SPIGOT": true
+    "2-SPIGOT": true
+  NODE: true
+  AMPLIFIER: true
+  POLE: true
+  CABINET: true
+  SPLITTER: true
+
+marker:
+  radius: 9
+  fill_opacity: 0.9
+
+cables:
+  enabled: true
+  color: "#1a1a1a"
+  weight: 3
+  opacity: 0.7
+  min_stroke_width: 1.2
+  min_segment_length: 40

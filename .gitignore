@@ -1,6 +1,20 @@
 # Generated verification crops
 tap_crops/
 
+# Page overview renders
+page_overviews/
+
+# YOLO dataset, training runs, and model weights
+dataset/
+runs/
+*.pt
+
+# Generated map / export outputs
+output/
+maps/
+network_map.html
+network_taps.geojson
+
 # Python
 __pycache__/
 *.pyc

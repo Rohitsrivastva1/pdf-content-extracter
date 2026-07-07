@@ -1,42 +1,30 @@
 [
   {
-    "name": "Sandown Lane label",
-    "pdf_x": 722,
-    "pdf_y": 234,
-    "lat": 43.7078022,
-    "lon": -79.2511963,
-    "query": "Sandown Lane, Scarborough, Toronto, Ontario"
+    "name": "Margate Cres × Cliffside Dr",
+    "pdf": { "x": 1320.0, "y": 540.0 },
+    "gps": { "lat": 43.703775, "lng": -79.250197 },
+    "query": "OSM intersection",
+    "source": "osm_intersection"
   },
   {
-    "name": "Claremore Avenue label",
-    "pdf_x": 606,
-    "pdf_y": 324,
-    "lat": 43.7091798,
-    "lon": -79.2560374,
-    "query": "Claremore Avenue, Scarborough, Toronto, Ontario"
+    "name": "Kingston Rd × Cliffside Dr",
+    "pdf": { "x": 960.0, "y": 520.0 },
+    "gps": { "lat": 43.703942, "lng": -79.252669 },
+    "query": "OSM intersection",
+    "source": "osm_intersection"
   },
   {
-    "name": "Highview Avenue label",
-    "pdf_x": 542,
-    "pdf_y": 740,
-    "lat": 43.7023960,
-    "lon": -79.2562320,
-    "query": "Highview Avenue, Scarborough, Toronto, Ontario"
+    "name": "Kingston Rd × Highview Ave",
+    "pdf": { "x": 815.0, "y": 585.0 },
+    "gps": { "lat": 43.703208, "lng": -79.253378 },
+    "query": "OSM intersection",
+    "source": "osm_intersection"
   },
   {
-    "name": "Danforth Road label",
-    "pdf_x": 473,
-    "pdf_y": 1195,
-    "lat": 43.7068190,
-    "lon": -79.2683190,
-    "query": "Danforth Road, Scarborough, Toronto, Ontario"
-  },
-  {
-    "name": "Kingston Road area",
-    "pdf_x": 1500,
-    "pdf_y": 600,
-    "lat": 43.7453180,
-    "lon": -79.2101380,
-    "query": "Kingston Road, Scarborough, Toronto, Ontario"
+    "name": "Claremore Ave × Sandown Lane",
+    "pdf": { "x": 690.0, "y": 270.0 },
+    "gps": { "lat": 43.704156, "lng": -79.253421 },
+    "query": "OSM intersection",
+    "source": "osm_intersection"
   }
 ]

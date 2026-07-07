@@ -4,3 +4,7 @@ folium>=0.15.0
 scikit-image>=0.22.0
 certifi>=2024.0.0
 numpy>=1.26.0
+opencv-python>=4.8.0
+pyyaml>=6.0.0
+openpyxl>=3.1.0
+Pillow>=10.0.0
