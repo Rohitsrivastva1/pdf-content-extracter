@@ -21,12 +21,13 @@ from pathlib import Path
 PDF_PATH = "/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf"
 OUT_JSON = "/Users/rohitsrivastava/Desktop/hh/equipment_report.json"
 
-# Tap value text inside the square symbol (PDF font size)
+# Tap value text inside the square symbol (PDF font size).
+# Real tap values cluster ~0.177; ~0.199 are usually other labels (poles, ports).
 TAP_VALUE_SIZE_MIN = 0.17
-TAP_VALUE_SIZE_MAX = 0.20
+TAP_VALUE_SIZE_MAX = 0.185
 
 # Max distance (PDF points) from tap value to spigot label circle
-SPIGOT_MAX_DIST = 70
+SPIGOT_MAX_DIST = 50
 # Merge duplicate detections closer than this (PDF points)
 DEDUPE_MIN_DIST = 15
 # Same value within this distance → keep best pairing only
@@ -274,7 +275,7 @@ def _yolo_pick(options, label, page_num, model):
 
 
 def _yolo_tap_confidence(tap, model):
-    """Return YOLO confidence for tap_4spigot / tap_8spigot on annotated crop."""
+    """Return YOLO confidence for tap_4spigot / tap_8spigot on a clean crop."""
     import tempfile
     from pathlib import Path
 
@@ -283,8 +284,6 @@ def _yolo_tap_confidence(tap, model):
         PDF_PATH,
         ZOOM,
         crop_rect_for_tap,
-        find_label_center,
-        get_spans,
         tap_crop_name,
     )
 
@@ -294,16 +293,6 @@ def _yolo_tap_confidence(tap, model):
     else:
         doc = fitz.open(PDF_PATH)
         page = doc[tap["page"] - 1]
-        spans = get_spans(page)
-        cx, cy = tap["x"], tap["y"]
-        shape = page.new_shape()
-        shape.draw_circle((cx, cy), 14)
-        shape.finish(color=(0.9, 0.1, 0.1), width=2.0)
-        lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy)
-        if lbl_pos:
-            shape.draw_circle(lbl_pos, 12)
-            shape.finish(color=(0.1, 0.7, 0.2), width=1.5)
-        shape.commit()
         rect = crop_rect_for_tap(tap, page.rect)
         pix = page.get_pixmap(matrix=fitz.Matrix(ZOOM, ZOOM), clip=rect, colorspace=fitz.csRGB)
         crop_path = Path(tempfile.gettempdir()) / f"yolo_{tap_crop_name(tap)}"

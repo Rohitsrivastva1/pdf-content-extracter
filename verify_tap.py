@@ -1,15 +1,17 @@
 """
 Tap Verifier — renders a crop around a SPIGOT TAP symbol.
 
-Draws:
+Default crops are CLEAN (no overlay) so YOLO trains/verifies on real symbols.
+Use --annotate to draw review circles:
   - RED circle   around the tap VALUE (number inside the square)
   - GREEN circle around the spigot label (2/2, 4/4, 8/8)
 
 Usage:
-    python3 verify_tap.py              → tap value 14 (default)
+    python3 verify_tap.py              → tap value 14 (default), clean crop
     python3 verify_tap.py 14           → find tap with value 14
     python3 verify_tap.py sandown      → crop Sandown Ln area (user example)
-    python3 verify_tap.py all            → save crops for every detected tap
+    python3 verify_tap.py all            → save clean crops for every tap
+    python3 verify_tap.py all --annotate → save annotated review crops
 """
 
 import sys
@@ -85,22 +87,19 @@ def find_label_center(spans, label, near_x, near_y, radius=80):
     return targets[0][0], targets[0][1]
 
 
-def annotate_and_crop(page, tap, spans, out_path):
+def annotate_and_crop(page, tap, spans, out_path, draw_marks=False):
+    """Crop around tap. draw_marks=True for human review only — never for YOLO."""
     cx, cy = tap["x"], tap["y"]
 
-    shape = page.new_shape()
-
-    # Red circle on tap VALUE
-    shape.draw_circle((cx, cy), 14)
-    shape.finish(color=RED, width=2.0)
-
-    # Green circle on spigot label
-    lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy)
-    if lbl_pos:
-        shape.draw_circle(lbl_pos, 12)
-        shape.finish(color=GREEN, width=1.5)
-
-    shape.commit()
+    if draw_marks:
+        shape = page.new_shape()
+        shape.draw_circle((cx, cy), 14)
+        shape.finish(color=RED, width=2.0)
+        lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy)
+        if lbl_pos:
+            shape.draw_circle(lbl_pos, 12)
+            shape.finish(color=GREEN, width=1.5)
+        shape.commit()
 
     rect = fitz.Rect(cx - CROP_PAD, cy - CROP_PAD, cx + CROP_PAD, cy + CROP_PAD)
     rect &= page.rect
@@ -139,7 +138,9 @@ def save_sandown_overview():
         print(f"    value={t['value']}  {t['type']}  label={t['spigot_label']}")
 
 
-arg = sys.argv[1] if len(sys.argv) > 1 else "14"
+args = [a for a in sys.argv[1:] if a != "--annotate"]
+draw_marks = "--annotate" in sys.argv[1:]
+arg = args[0] if args else "14"
 
 if arg == "sandown":
     save_sandown_overview()
@@ -164,7 +165,7 @@ for tap in tap_list:
 
     fname = f"tap_value_{tap['value']:02d}_p{tap['page']}_{round(tap['x'])}_{round(tap['y'])}.png"
     out_path = os.path.join(OUT_DIR, fname)
-    annotate_and_crop(page, tap, spans, out_path)
+    annotate_and_crop(page, tap, spans, out_path, draw_marks=draw_marks)
     fresh.close()
 
     print(f"\n{'='*55}")
@@ -175,7 +176,10 @@ for tap in tap_list:
     print(f"  Position  : ({tap['x']}, {tap['y']})")
     print(f"  Saved     : {out_path}")
     print(f"{'='*55}")
-    print("  RED circle   = tap value (number in square)")
-    print("  GREEN circle = spigot type label (4/4, 8/8, etc.)")
+    if draw_marks:
+        print("  RED circle   = tap value (number in square)")
+        print("  GREEN circle = spigot type label (4/4, 8/8, etc.)")
+    else:
+        print("  Clean crop (no overlay) — safe for YOLO train/verify")
 
 print(f"\nAll images in: {OUT_DIR}")

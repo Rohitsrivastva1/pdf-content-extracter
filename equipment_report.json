@@ -10,20 +10,20 @@
   "taps": [
     {
       "value": 18,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
       "x": 733.4,
       "y": 173.9,
-      "label_dist_px": 58.8,
+      "label_dist_px": 29.2,
       "page": 1
     },
     {
       "value": 14,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
       "x": 713.0,
       "y": 220.7,
-      "label_dist_px": 59.1,
+      "label_dist_px": 29.0,
       "page": 1
     },
     {
@@ -81,12 +81,12 @@
       "page": 1
     },
     {
-      "value": 4,
+      "value": 15,
       "type": "8-SPIGOT TAP",
       "spigot_label": "8/8",
-      "x": 1768.1,
-      "y": 502.6,
-      "label_dist_px": 65.1,
+      "x": 1821.9,
+      "y": 506.7,
+      "label_dist_px": 12.3,
       "page": 1
     },
     {
@@ -153,12 +153,12 @@
       "page": 1
     },
     {
-      "value": 3,
+      "value": 23,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
-      "x": 1635.1,
-      "y": 681.7,
-      "label_dist_px": 45.7,
+      "x": 1709.6,
+      "y": 704.5,
+      "label_dist_px": 33.0,
       "page": 1
     },
     {
@@ -270,30 +270,30 @@
       "page": 1
     },
     {
-      "value": 6,
+      "value": 23,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
-      "x": 1505.9,
-      "y": 1284.4,
-      "label_dist_px": 36.9,
+      "x": 1541.8,
+      "y": 1314.2,
+      "label_dist_px": 49.9,
       "page": 1
     },
     {
       "value": 21,
       "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
-      "x": 341.5,
-      "y": 281.3,
-      "label_dist_px": 58.5,
+      "spigot_label": "8/8",
+      "x": 632.0,
+      "y": 338.7,
+      "label_dist_px": 26.4,
       "page": 2
     },
     {
-      "value": 6,
+      "value": 21,
       "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "x": 613.6,
-      "y": 294.0,
-      "label_dist_px": 41.2,
+      "spigot_label": "7/8",
+      "x": 362.6,
+      "y": 342.0,
+      "label_dist_px": 23.8,
       "page": 2
     },
     {
@@ -440,10 +440,10 @@
     {
       "id": "SPIG_001_P1_733_174",
       "equipment": "SPIGOT TAP",
-      "subtype": "4-SPIGOT",
+      "subtype": "8-SPIGOT",
       "value": 18,
-      "type": "4-SPIGOT TAP",
-      "spigot_label": "4/4",
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "7/8",
       "page": 1,
       "pdf": {
         "x": 733.4,
@@ -453,18 +453,17 @@
         "lat": 43.7045641,
         "lng": -79.2528975
       },
-      "confidence": 0.5,
-      "label_dist_px": 58.8,
-      "crop_filename": "tap_value_18_p1_733_174.png",
-      "crop_image": "../tap_crops/tap_value_18_p1_733_174.png"
+      "confidence": 0.635,
+      "label_dist_px": 29.2,
+      "crop_filename": "tap_value_18_p1_733_174.png"
     },
     {
       "id": "SPIG_002_P1_713_221",
       "equipment": "SPIGOT TAP",
-      "subtype": "8-SPIGOT",
+      "subtype": "4-SPIGOT",
       "value": 14,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "7/8",
+      "type": "4-SPIGOT TAP",
+      "spigot_label": "4/4",
       "page": 1,
       "pdf": {
         "x": 713.0,
@@ -474,10 +473,9 @@
         "lat": 43.7043992,
         "lng": -79.2531575
       },
-      "confidence": 0.5,
-      "label_dist_px": 59.1,
-      "crop_filename": "tap_value_14_p1_713_221.png",
-      "crop_image": "../tap_crops/tap_value_14_p1_713_221.png"
+      "confidence": 0.637,
+      "label_dist_px": 29.0,
+      "crop_filename": "tap_value_14_p1_713_221.png"
     },
     {
       "id": "SPIG_003_P1_369_258",
@@ -497,8 +495,7 @@
       },
       "confidence": 0.633,
       "label_dist_px": 29.4,
-      "crop_filename": "tap_value_18_p1_369_258.png",
-      "crop_image": "../tap_crops/tap_value_18_p1_369_258.png"
+      "crop_filename": "tap_value_18_p1_369_258.png"
     },
     {
       "id": "SPIG_004_P1_384_341",
@@ -518,8 +515,7 @@
       },
       "confidence": 0.503,
       "label_dist_px": 39.8,
-      "crop_filename": "tap_value_23_p1_384_341.png",
-      "crop_image": "../tap_crops/tap_value_23_p1_384_341.png"
+      "crop_filename": "tap_value_23_p1_384_341.png"
     },
     {
       "id": "SPIG_005_P1_654_385",
@@ -539,8 +535,7 @@
       },
       "confidence": 0.633,
       "label_dist_px": 29.4,
-      "crop_filename": "tap_value_18_p1_654_385.png",
-      "crop_image": "../tap_crops/tap_value_18_p1_654_385.png"
+      "crop_filename": "tap_value_18_p1_654_385.png"
     },
     {
       "id": "SPIG_006_P1_1116_411",
@@ -560,8 +555,7 @@
       },
       "confidence": 0.76,
       "label_dist_px": 19.2,
-      "crop_filename": "tap_value_08_p1_1116_411.png",
-      "crop_image": "../tap_crops/tap_value_08_p1_1116_411.png"
+      "crop_filename": "tap_value_08_p1_1116_411.png"
     },
     {
       "id": "SPIG_007_P1_170_429",
@@ -581,8 +575,7 @@
       },
       "confidence": 0.713,
       "label_dist_px": 23.0,
-      "crop_filename": "tap_value_18_p1_170_429.png",
-      "crop_image": "../tap_crops/tap_value_18_p1_170_429.png"
+      "crop_filename": "tap_value_18_p1_170_429.png"
     },
     {
       "id": "SPIG_008_P1_620_472",
@@ -602,29 +595,27 @@
       },
       "confidence": 0.641,
       "label_dist_px": 28.7,
-      "crop_filename": "tap_value_14_p1_620_472.png",
-      "crop_image": "../tap_crops/tap_value_14_p1_620_472.png"
+      "crop_filename": "tap_value_14_p1_620_472.png"
     },
     {
-      "id": "SPIG_009_P1_1768_503",
+      "id": "SPIG_009_P1_1822_507",
       "equipment": "SPIGOT TAP",
       "subtype": "8-SPIGOT",
-      "value": 4,
+      "value": 15,
       "type": "8-SPIGOT TAP",
       "spigot_label": "8/8",
       "page": 1,
       "pdf": {
-        "x": 1768.1,
-        "y": 502.6
+        "x": 1821.9,
+        "y": 506.7
       },
       "geo": {
-        "lat": 43.7043613,
-        "lng": -79.2473135
+        "lat": 43.7043919,
+        "lng": -79.2469867
       },
-      "confidence": 0.5,
-      "label_dist_px": 65.1,
-      "crop_filename": "tap_value_04_p1_1768_503.png",
-      "crop_image": "../tap_crops/tap_value_04_p1_1768_503.png"
+      "confidence": 0.846,
+      "label_dist_px": 12.3,
+      "crop_filename": "tap_value_15_p1_1822_507.png"
     },
     {
       "id": "SPIG_010_P1_1660_531",
@@ -644,8 +635,7 @@
       },
       "confidence": 0.672,
       "label_dist_px": 26.2,
-      "crop_filename": "tap_value_11_p1_1660_531.png",
-      "crop_image": "../tap_crops/tap_value_11_p1_1660_531.png"
+      "crop_filename": "tap_value_11_p1_1660_531.png"
     },
     {
       "id": "SPIG_011_P1_583_562",
@@ -665,8 +655,7 @@
       },
       "confidence": 0.639,
       "label_dist_px": 28.9,
-      "crop_filename": "tap_value_11_p1_583_562.png",
-      "crop_image": "../tap_crops/tap_value_11_p1_583_562.png"
+      "crop_filename": "tap_value_11_p1_583_562.png"
     },
     {
       "id": "SPIG_012_P1_1870_566",
@@ -686,8 +675,7 @@
       },
       "confidence": 0.812,
       "label_dist_px": 15.0,
-      "crop_filename": "tap_value_15_p1_1870_566.png",
-      "crop_image": "../tap_crops/tap_value_15_p1_1870_566.png"
+      "crop_filename": "tap_value_15_p1_1870_566.png"
     },
     {
       "id": "SPIG_013_P1_1086_585",
@@ -707,8 +695,7 @@
       },
       "confidence": 0.619,
       "label_dist_px": 30.5,
-      "crop_filename": "tap_value_11_p1_1086_585.png",
-      "crop_image": "../tap_crops/tap_value_11_p1_1086_585.png"
+      "crop_filename": "tap_value_11_p1_1086_585.png"
     },
     {
       "id": "SPIG_014_P1_231_616",
@@ -728,8 +715,7 @@
       },
       "confidence": 0.608,
       "label_dist_px": 31.4,
-      "crop_filename": "tap_value_20_p1_231_616.png",
-      "crop_image": "../tap_crops/tap_value_20_p1_231_616.png"
+      "crop_filename": "tap_value_20_p1_231_616.png"
     },
     {
       "id": "SPIG_015_P1_1378_648",
@@ -749,8 +735,7 @@
       },
       "confidence": 0.688,
       "label_dist_px": 25.0,
-      "crop_filename": "tap_value_20_p1_1378_648.png",
-      "crop_image": "../tap_crops/tap_value_20_p1_1378_648.png"
+      "crop_filename": "tap_value_20_p1_1378_648.png"
     },
     {
       "id": "SPIG_016_P1_532_675",
@@ -770,29 +755,27 @@
       },
       "confidence": 0.545,
       "label_dist_px": 36.4,
-      "crop_filename": "tap_value_23_p1_532_675.png",
-      "crop_image": "../tap_crops/tap_value_23_p1_532_675.png"
+      "crop_filename": "tap_value_23_p1_532_675.png"
     },
     {
-      "id": "SPIG_017_P1_1635_682",
+      "id": "SPIG_017_P1_1710_704",
       "equipment": "SPIGOT TAP",
       "subtype": "4-SPIGOT",
-      "value": 3,
+      "value": 23,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
       "page": 1,
       "pdf": {
-        "x": 1635.1,
-        "y": 681.7
+        "x": 1709.6,
+        "y": 704.5
       },
       "geo": {
-        "lat": 43.7036856,
-        "lng": -79.2486541
+        "lat": 43.7036737,
+        "lng": -79.2482496
       },
-      "confidence": 0.5,
-      "label_dist_px": 45.7,
-      "crop_filename": "tap_value_03_p1_1635_682.png",
-      "crop_image": "../tap_crops/tap_value_03_p1_1635_682.png"
+      "confidence": 0.588,
+      "label_dist_px": 33.0,
+      "crop_filename": "tap_value_23_p1_1710_704.png"
     },
     {
       "id": "SPIG_018_P1_515_708",
@@ -812,8 +795,7 @@
       },
       "confidence": 0.772,
       "label_dist_px": 18.2,
-      "crop_filename": "tap_value_20_p1_515_708.png",
-      "crop_image": "../tap_crops/tap_value_20_p1_515_708.png"
+      "crop_filename": "tap_value_20_p1_515_708.png"
     },
     {
       "id": "SPIG_019_P1_1072_717",
@@ -833,8 +815,7 @@
       },
       "confidence": 0.53,
       "label_dist_px": 37.6,
-      "crop_filename": "tap_value_11_p1_1072_717.png",
-      "crop_image": "../tap_crops/tap_value_11_p1_1072_717.png"
+      "crop_filename": "tap_value_11_p1_1072_717.png"
     },
     {
       "id": "SPIG_020_P1_1218_830",
@@ -854,8 +835,7 @@
       },
       "confidence": 0.723,
       "label_dist_px": 22.2,
-      "crop_filename": "tap_value_17_p1_1218_830.png",
-      "crop_image": "../tap_crops/tap_value_17_p1_1218_830.png"
+      "crop_filename": "tap_value_17_p1_1218_830.png"
     },
     {
       "id": "SPIG_021_P1_1571_836",
@@ -875,8 +855,7 @@
       },
       "confidence": 0.691,
       "label_dist_px": 24.7,
-      "crop_filename": "tap_value_17_p1_1571_836.png",
-      "crop_image": "../tap_crops/tap_value_17_p1_1571_836.png"
+      "crop_filename": "tap_value_17_p1_1571_836.png"
     },
     {
       "id": "SPIG_022_P1_848_941",
@@ -896,8 +875,7 @@
       },
       "confidence": 0.56,
       "label_dist_px": 35.2,
-      "crop_filename": "tap_value_23_p1_848_941.png",
-      "crop_image": "../tap_crops/tap_value_23_p1_848_941.png"
+      "crop_filename": "tap_value_23_p1_848_941.png"
     },
     {
       "id": "SPIG_023_P1_2052_962",
@@ -917,8 +895,7 @@
       },
       "confidence": 0.68,
       "label_dist_px": 25.6,
-      "crop_filename": "tap_value_20_p1_2052_962.png",
-      "crop_image": "../tap_crops/tap_value_20_p1_2052_962.png"
+      "crop_filename": "tap_value_20_p1_2052_962.png"
     },
     {
       "id": "SPIG_024_P1_1616_1017",
@@ -938,8 +915,7 @@
       },
       "confidence": 0.635,
       "label_dist_px": 29.2,
-      "crop_filename": "tap_value_18_p1_1616_1017.png",
-      "crop_image": "../tap_crops/tap_value_18_p1_1616_1017.png"
+      "crop_filename": "tap_value_18_p1_1616_1017.png"
     },
     {
       "id": "SPIG_025_P1_1424_1060",
@@ -959,8 +935,7 @@
       },
       "confidence": 0.689,
       "label_dist_px": 24.9,
-      "crop_filename": "tap_value_12_p1_1424_1060.png",
-      "crop_image": "../tap_crops/tap_value_12_p1_1424_1060.png"
+      "crop_filename": "tap_value_12_p1_1424_1060.png"
     },
     {
       "id": "SPIG_026_P1_1160_1071",
@@ -980,8 +955,7 @@
       },
       "confidence": 0.701,
       "label_dist_px": 23.9,
-      "crop_filename": "tap_value_11_p1_1160_1071.png",
-      "crop_image": "../tap_crops/tap_value_11_p1_1160_1071.png"
+      "crop_filename": "tap_value_11_p1_1160_1071.png"
     },
     {
       "id": "SPIG_027_P1_1308_1154",
@@ -1001,8 +975,7 @@
       },
       "confidence": 0.613,
       "label_dist_px": 31.0,
-      "crop_filename": "tap_value_12_p1_1308_1154.png",
-      "crop_image": "../tap_crops/tap_value_12_p1_1308_1154.png"
+      "crop_filename": "tap_value_12_p1_1308_1154.png"
     },
     {
       "id": "SPIG_028_P1_817_1192",
@@ -1022,8 +995,7 @@
       },
       "confidence": 0.531,
       "label_dist_px": 37.5,
-      "crop_filename": "tap_value_11_p1_817_1192.png",
-      "crop_image": "../tap_crops/tap_value_11_p1_817_1192.png"
+      "crop_filename": "tap_value_11_p1_817_1192.png"
     },
     {
       "id": "SPIG_029_P1_1834_1261",
@@ -1043,32 +1015,50 @@
       },
       "confidence": 0.614,
       "label_dist_px": 30.9,
-      "crop_filename": "tap_value_23_p1_1834_1261.png",
-      "crop_image": "../tap_crops/tap_value_23_p1_1834_1261.png"
+      "crop_filename": "tap_value_23_p1_1834_1261.png"
     },
     {
-      "id": "SPIG_030_P1_1506_1284",
+      "id": "SPIG_030_P1_1542_1314",
       "equipment": "SPIGOT TAP",
       "subtype": "4-SPIGOT",
-      "value": 6,
+      "value": 23,
       "type": "4-SPIGOT TAP",
       "spigot_label": "4/4",
       "page": 1,
       "pdf": {
-        "x": 1505.9,
-        "y": 1284.4
+        "x": 1541.8,
+        "y": 1314.2
       },
       "geo": {
-        "lat": 43.7016699,
-        "lng": -79.2511625
+        "lat": 43.7016045,
+        "lng": -79.2510206
       },
-      "confidence": 0.539,
-      "label_dist_px": 36.9,
-      "crop_filename": "tap_value_06_p1_1506_1284.png",
-      "crop_image": "../tap_crops/tap_value_06_p1_1506_1284.png"
+      "confidence": 0.5,
+      "label_dist_px": 49.9,
+      "crop_filename": "tap_value_23_p1_1542_1314.png"
     },
     {
-      "id": "SPIG_031_P2_342_281",
+      "id": "SPIG_031_P2_632_339",
+      "equipment": "SPIGOT TAP",
+      "subtype": "8-SPIGOT",
+      "value": 21,
+      "type": "8-SPIGOT TAP",
+      "spigot_label": "8/8",
+      "page": 2,
+      "pdf": {
+        "x": 632.0,
+        "y": 338.7
+      },
+      "geo": {
+        "lat": 43.7039594,
+        "lng": -79.253999
+      },
+      "confidence": 0.67,
+      "label_dist_px": 26.4,
+      "crop_filename": "tap_value_21_p2_632_339.png"
+    },
+    {
+      "id": "SPIG_032_P2_363_342",
       "equipment": "SPIGOT TAP",
       "subtype": "8-SPIGOT",
       "value": 21,
@@ -1076,38 +1066,16 @@
       "spigot_label": "7/8",
       "page": 2,
       "pdf": {
-        "x": 341.5,
-        "y": 281.3
+        "x": 362.6,
+        "y": 342.0
       },
       "geo": {
-        "lat": 43.7039057,
-        "lng": -79.2556649
+        "lat": 43.7037304,
+        "lng": -79.2557029
       },
-      "confidence": 0.5,
-      "label_dist_px": 58.5,
-      "crop_filename": "tap_value_21_p2_342_281.png",
-      "crop_image": "../tap_crops/tap_value_21_p2_342_281.png"
-    },
-    {
-      "id": "SPIG_032_P2_614_294",
-      "equipment": "SPIGOT TAP",
-      "subtype": "8-SPIGOT",
-      "value": 6,
-      "type": "8-SPIGOT TAP",
-      "spigot_label": "8/8",
-      "page": 2,
-      "pdf": {
-        "x": 613.6,
-        "y": 294.0
-      },
-      "geo": {
-        "lat": 43.7040862,
-        "lng": -79.253989
-      },
-      "confidence": 0.5,
-      "label_dist_px": 41.2,
-      "crop_filename": "tap_value_06_p2_614_294.png",
-      "crop_image": "../tap_crops/tap_value_06_p2_614_294.png"
+      "confidence": 0.703,
+      "label_dist_px": 23.8,
+      "crop_filename": "tap_value_21_p2_363_342.png"
     },
     {
       "id": "SPIG_033_P2_525_515",
@@ -1127,8 +1095,7 @@
       },
       "confidence": 0.655,
       "label_dist_px": 27.6,
-      "crop_filename": "tap_value_21_p2_525_515.png",
-      "crop_image": "../tap_crops/tap_value_21_p2_525_515.png"
+      "crop_filename": "tap_value_21_p2_525_515.png"
     },
     {
       "id": "SPIG_034_P2_1656_562",
@@ -1148,8 +1115,7 @@
       },
       "confidence": 0.76,
       "label_dist_px": 19.2,
-      "crop_filename": "tap_value_23_p2_1656_562.png",
-      "crop_image": "../tap_crops/tap_value_23_p2_1656_562.png"
+      "crop_filename": "tap_value_23_p2_1656_562.png"
     },
     {
       "id": "SPIG_035_P2_206_593",
@@ -1169,8 +1135,7 @@
       },
       "confidence": 0.661,
       "label_dist_px": 27.1,
-      "crop_filename": "tap_value_21_p2_206_593.png",
-      "crop_image": "../tap_crops/tap_value_21_p2_206_593.png"
+      "crop_filename": "tap_value_21_p2_206_593.png"
     },
     {
       "id": "SPIG_036_P2_441_599",
@@ -1190,8 +1155,7 @@
       },
       "confidence": 0.524,
       "label_dist_px": 38.1,
-      "crop_filename": "tap_value_21_p2_441_599.png",
-      "crop_image": "../tap_crops/tap_value_21_p2_441_599.png"
+      "crop_filename": "tap_value_21_p2_441_599.png"
     },
     {
       "id": "SPIG_037_P2_234_678",
@@ -1211,8 +1175,7 @@
       },
       "confidence": 0.718,
       "label_dist_px": 22.6,
-      "crop_filename": "tap_value_15_p2_234_678.png",
-      "crop_image": "../tap_crops/tap_value_15_p2_234_678.png"
+      "crop_filename": "tap_value_15_p2_234_678.png"
     },
     {
       "id": "SPIG_038_P3_1099_911",
@@ -1232,8 +1195,7 @@
       },
       "confidence": 0.699,
       "label_dist_px": 24.1,
-      "crop_filename": "tap_value_17_p3_1099_911.png",
-      "crop_image": "../tap_crops/tap_value_17_p3_1099_911.png"
+      "crop_filename": "tap_value_17_p3_1099_911.png"
     },
     {
       "id": "SPIG_039_P3_705_959",
@@ -1253,8 +1215,7 @@
       },
       "confidence": 0.741,
       "label_dist_px": 20.7,
-      "crop_filename": "tap_value_11_p3_705_959.png",
-      "crop_image": "../tap_crops/tap_value_11_p3_705_959.png"
+      "crop_filename": "tap_value_11_p3_705_959.png"
     },
     {
       "id": "SPIG_040_P3_502_1183",
@@ -1274,8 +1235,7 @@
       },
       "confidence": 0.736,
       "label_dist_px": 21.1,
-      "crop_filename": "tap_value_20_p3_502_1183.png",
-      "crop_image": "../tap_crops/tap_value_20_p3_502_1183.png"
+      "crop_filename": "tap_value_20_p3_502_1183.png"
     },
     {
       "id": "SPIG_041_P3_394_1295",
@@ -1295,8 +1255,7 @@
       },
       "confidence": 0.738,
       "label_dist_px": 21.0,
-      "crop_filename": "tap_value_20_p3_394_1295.png",
-      "crop_image": "../tap_crops/tap_value_20_p3_394_1295.png"
+      "crop_filename": "tap_value_20_p3_394_1295.png"
     }
   ],
   "total_equipment": 41,

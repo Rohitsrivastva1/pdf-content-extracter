@@ -48,25 +48,14 @@ TAP_CLASS_IDS = {0, 1}  # tap_4spigot, tap_8spigot
 DEFAULT_MODEL = Path(__file__).resolve().parent / "runs/detect/runs/tap_detector/weights/best.pt"
 
 
-def render_annotated_crop_file(page_num: int, tap: dict) -> Path:
-    """Save annotated crop to a temp file (YOLO predicts reliably from paths)."""
+def render_clean_crop_file(page_num: int, tap: dict) -> Path:
+    """Save clean (no overlay) crop for YOLO. Circles must never appear here."""
     existing = CROP_DIR / tap_crop_name(tap)
     if existing.exists():
         return existing
 
     doc = fitz.open(PDF_PATH)
     page = doc[page_num - 1]
-    spans = get_spans(page)
-    cx, cy = tap["x"], tap["y"]
-    shape = page.new_shape()
-    shape.draw_circle((cx, cy), 14)
-    shape.finish(color=RED, width=2.0)
-    lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy)
-    if lbl_pos:
-        shape.draw_circle(lbl_pos, 12)
-        shape.finish(color=GREEN, width=1.5)
-    shape.commit()
-
     rect = crop_rect_for_tap(tap, page.rect)
     mat = fitz.Matrix(ZOOM, ZOOM)
     pix = page.get_pixmap(matrix=mat, clip=rect, colorspace=fitz.csRGB)
@@ -178,7 +167,7 @@ def mark_page(
         ok = True
         yolo_conf = None
         if use_yolo:
-            crop_path = render_annotated_crop_file(page_num, tap)
+            crop_path = render_clean_crop_file(page_num, tap)
             ok, yolo_conf, _ = yolo_verify(model, crop_path, conf_thresh)
             if ok:
                 verified.append(tap)

@@ -6,6 +6,9 @@ page_overviews/
 
 # YOLO dataset, training runs, and model weights
 dataset/
+dataset-2/
+dataset_shapes/
+dataset_shapes_plan/
 runs/
 *.pt
 
