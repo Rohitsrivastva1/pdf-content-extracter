@@ -1,22 +1,15 @@
-# Generated verification crops
-tap_crops/
+# Generated verification crops (packaged copies live in map_package/)
+/tap_crops/
+/equipment_crops/
+/page_overviews/
+/data/tap_crops/
 
-# Page overview renders
-page_overviews/
+# Working / legacy map outputs
+/output/
+/maps/
 
-# YOLO dataset, training runs, and model weights
-dataset/
-dataset-2/
-dataset_shapes/
-dataset_shapes_plan/
-runs/
-*.pt
-
-# Generated map / export outputs
-output/
-maps/
-network_map.html
-network_taps.geojson
+# Zip is regenerable via: python3 plot_map.py
+/map_package.zip
 
 # Python
 __pycache__/

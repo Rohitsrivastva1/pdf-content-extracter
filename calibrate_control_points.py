@@ -41,29 +41,37 @@ DEFAULT_OSM = [
         "name": "Margate Cres × Cliffside Dr",
         "lat": 43.703775,
         "lon": -79.250197,
-        "pdf_x": 1320.0,
-        "pdf_y": 540.0,
+        # Visual junction on plan (old 1320,540 was ~1 lot west of Margate)
+        "pdf_x": 1420.0,
+        "pdf_y": 470.0,
+    },
+    {
+        "name": "Margate Cres cul-de-sac tip",
+        "lat": 43.703242,
+        "lon": -79.250361,
+        "pdf_x": 1404.0,
+        "pdf_y": 655.0,
     },
     {
         "name": "Kingston Rd × Cliffside Dr",
         "lat": 43.703942,
         "lon": -79.252669,
-        "pdf_x": 960.0,
-        "pdf_y": 520.0,
+        "pdf_x": 885.0,
+        "pdf_y": 430.0,
     },
     {
         "name": "Kingston Rd × Highview Ave",
         "lat": 43.703208,
         "lon": -79.253378,
-        "pdf_x": 815.0,
-        "pdf_y": 585.0,
+        "pdf_x": 695.0,
+        "pdf_y": 650.0,
     },
     {
         "name": "Claremore Ave × Sandown Lane",
         "lat": 43.704156,
         "lon": -79.253421,
-        "pdf_x": 690.0,
-        "pdf_y": 270.0,
+        "pdf_x": 725.0,
+        "pdf_y": 365.0,
     },
 ]
 
@@ -94,10 +102,11 @@ def auto_fit_intersections(
     """
     fixed = {p["name"]: p for p in osm_points}
     best = None
-    for mx in range(1240, 1400, 10):
-        for my in range(500, 580, 10):
-            for kx in range(920, 1020, 10):
-                for ky in range(480, 560, 10):
+    # Search near the visual Margate junction (NOT the old west-of-street seed).
+    for mx in range(1380, 1460, 5):
+        for my in range(440, 500, 5):
+            for kx in range(860, 960, 10):
+                for ky in range(400, 480, 10):
                     pts = []
                     for p in osm_points:
                         name = p["name"]
@@ -214,7 +223,8 @@ def main() -> int:
         return 0
 
     if args.auto:
-        anchor = tuple(args.tap_anchor) if args.tap_anchor else (1378, 648, 43.7036, -79.2502)
+        # Default: tap 20 near OSM Margate cul-de-sac tip
+        anchor = tuple(args.tap_anchor) if args.tap_anchor else (1378, 648, 43.703242, -79.250361)
         points = auto_fit_intersections(DEFAULT_OSM, anchor)
     else:
         points = interactive_calibrate(args.page)

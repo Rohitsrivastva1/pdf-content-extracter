@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF ↔ Map Calibration</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Calibration</h1>
+      <p id="pdfName" class="muted">Loading…</p>
+    </div>
+    <div class="top-controls">
+      <label class="field">
+        Page
+        <select id="pageSelect"></select>
+      </label>
+      <div id="stepHint" class="step-hint">Name a point, then click PDF → map</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <h2>New control point</h2>
+        <label class="field">
+          Name
+          <input id="pointName" type="text" placeholder="e.g. Margate Cres × Cliffside Dr" />
+        </label>
+        <div class="pending" id="pendingBox">
+          <div>PDF: <span id="pendingPdf">—</span></div>
+          <div>Map: <span id="pendingGps">—</span></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btnResetPending" class="btn ghost">Reset pair</button>
+          <button type="button" id="btnAddPoint" class="btn primary" disabled>Add point</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Control points</h2>
+          <span id="pointCount" class="badge">0</span>
+        </div>
+        <ul id="pointList" class="point-list"></ul>
+        <p class="hint">Need ≥3 points, spread across the sheet.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Accuracy</h2>
+        <div id="accuracyBox" class="accuracy">
+          <div class="muted">Validate to see fit error.</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btnValidate" class="btn">Validate</button>
+          <button type="button" id="btnSave" class="btn">Save points</button>
+        </div>
+        <button type="button" id="btnApply" class="btn primary wide">Save &amp; rebuild map</button>
+        <a id="mapLink" class="map-link" href="/map_package/network_map.html" target="_blank" rel="noopener">Open network map</a>
+        <div id="statusMsg" class="status" role="status"></div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="pane">
+        <div class="pane-title">PDF plan — click matching location</div>
+        <div id="pdfViewport" class="pdf-viewport">
+          <div id="pdfStage" class="pdf-stage">
+            <img id="pdfImage" alt="PDF page" draggable="false" />
+            <div id="pdfMarkers" class="markers"></div>
+          </div>
+        </div>
+        <div class="pane-tools">
+          <button type="button" id="zoomOut" class="btn ghost">−</button>
+          <span id="zoomLabel">100%</span>
+          <button type="button" id="zoomIn" class="btn ghost">+</button>
+          <button type="button" id="zoomReset" class="btn ghost">Reset view</button>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="pane-title">Real map — click same place</div>
+        <div id="map" class="map"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

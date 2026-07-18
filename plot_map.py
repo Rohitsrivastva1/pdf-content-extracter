@@ -2,13 +2,14 @@
 Interactive telecom network map — equipment-agnostic GIS viewer.
 
 Pipeline:
-    equipment_report.json  →  georeference  →  maps/network_map.html
+    equipment_report.json  →  georeference  →  map_package/ (zippable)
 
 Usage:
     python3 plot_map.py
     python3 plot_map.py --geocode          # refresh control points
     python3 plot_map.py --page 1
     python3 plot_map.py --no-lines
+    python3 plot_map.py --no-zip           # skip map_package.zip
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import argparse
 import html
 import json
 import math
+import shutil
 import ssl
 import time
 from pathlib import Path
@@ -41,6 +43,8 @@ PDF_PATH = Path("/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf")
 REPORT_JSON = BASE / "equipment_report.json"
 CONTROL_JSON = BASE / "control_points.json"
 CONFIG_YAML = BASE / "configs" / "map_config.yaml"
+SRC_TAP_CROPS = BASE / "tap_crops"
+SRC_EQUIPMENT_CROPS = BASE / "equipment_crops"
 
 DEFAULT_ANCHORS = [
     ("Sandown Lane, Scarborough, Toronto, Ontario, Canada", 722, 234),
@@ -93,24 +97,59 @@ def equipment_color(item: dict, config: dict) -> str:
     if eq in colors and isinstance(colors[eq], dict):
         subtype = item.get("subtype", "")
         return colors[eq].get(subtype, colors[eq].get("default", "#374151"))
+    if eq in colors and isinstance(colors[eq], str):
+        return colors[eq]
     return colors.get("default", "#374151")
+
+
+def equipment_display_title(item: dict) -> str:
+    """Human title for hover/tooltip — works for taps and non-taps."""
+    if item.get("equipment") == "SPIGOT TAP" and item.get("value") is not None:
+        subtype = item.get("subtype", item.get("type", "TAP"))
+        return f"{item['value']} dB · {subtype}"
+    if item.get("label"):
+        return str(item["label"])
+    eq = item.get("equipment", "Equipment")
+    subtype = item.get("subtype")
+    if subtype and subtype != eq:
+        return f"{eq} · {subtype}"
+    return str(eq)
+
+
+def equipment_layer_name(item: dict) -> str:
+    """FeatureGroup / filter key."""
+    eq = item.get("equipment", "Other")
+    subtype = item.get("subtype")
+    if eq == "SPIGOT TAP" and subtype:
+        return subtype
+    if eq == "FIBRE SPLICE" and subtype:
+        return f"SPLICE · {subtype}"
+    return subtype or eq
 
 
 def equipment_hover_key(item: dict) -> str:
     geo = item["geo"]
-    return f"{geo['lat']:.6f},{geo['lng']:.6f}"
+    # Include id so co-located markers (tap + terminator) don't collide
+    return f"{geo['lat']:.6f},{geo['lng']:.6f}|{item.get('id', '')}"
 
 
 def build_tooltip_html(item: dict) -> str:
-    """Rich hover card: value, type, crop name, thumbnail."""
-    value = item.get("value", "?")
-    subtype = html.escape(str(item.get("subtype", item.get("type", "?"))))
-    spigot = html.escape(str(item.get("spigot_label", "—")))
+    """Rich hover card: title, type, crop name, thumbnail."""
+    title = html.escape(equipment_display_title(item))
+    eq = html.escape(str(item.get("equipment", "—")))
+    subtype = html.escape(str(item.get("subtype", item.get("type", "—"))))
     crop_name = html.escape(str(item.get("crop_filename", "—")))
     conf = item.get("confidence", "—")
     page = item.get("page", "?")
     eq_id = html.escape(str(item.get("id", "")))
     crop = item.get("crop_image")
+
+    meta_bits = [f"<b>{eq}</b>"]
+    if item.get("spigot_label"):
+        meta_bits.append(f"<b>Spigot:</b> {html.escape(str(item['spigot_label']))}")
+    if item.get("attached_tap_value") is not None:
+        meta_bits.append(f"<b>Near tap:</b> {item['attached_tap_value']} dB")
+    meta_bits.append(f"<b>Page:</b> {page} &nbsp; <b>Conf:</b> {conf}")
 
     img_block = ""
     if crop:
@@ -122,10 +161,9 @@ def build_tooltip_html(item: dict) -> str:
     return f"""
     <div style="font:12px/1.4 sans-serif;max-width:220px">
       <div style="font-size:15px;font-weight:700;color:#111">
-        {value} dB &nbsp;·&nbsp; {subtype}
+        {title}
       </div>
-      <div><b>Spigot:</b> {spigot}</div>
-      <div><b>Page:</b> {page} &nbsp; <b>Conf:</b> {conf}</div>
+      <div>{' &nbsp;·&nbsp; '.join(meta_bits)}</div>
       {img_block}
       <div style="font-size:10px;color:#555;word-break:break-all">
         {crop_name}
@@ -139,17 +177,22 @@ def build_popup_html(item: dict) -> str:
     geo = item.get("geo", {})
     pdf = item.get("pdf", {})
     lines = [
-        f"<b>{item.get('equipment', 'Equipment')}</b>",
+        f"<b>{html.escape(equipment_display_title(item))}</b>",
         f"<hr style='margin:4px 0'>",
-        f"<b>ID:</b> {item.get('id', '—')}",
-        f"<b>Type:</b> {item.get('type', item.get('subtype', '—'))}",
+        f"<b>ID:</b> {html.escape(str(item.get('id', '—')))}",
+        f"<b>Equipment:</b> {html.escape(str(item.get('equipment', '—')))}",
+        f"<b>Type:</b> {html.escape(str(item.get('type', item.get('subtype', '—'))))}",
     ]
-    if "value" in item:
+    if item.get("value") is not None:
         lines.append(f"<b>Tap value:</b> {item['value']} dB")
     if item.get("spigot_label"):
-        lines.append(f"<b>Spigot:</b> {item['spigot_label']}")
+        lines.append(f"<b>Spigot:</b> {html.escape(str(item['spigot_label']))}")
+    if item.get("attached_tap_value") is not None:
+        lines.append(f"<b>Near tap:</b> {item['attached_tap_value']} dB")
     if item.get("crop_filename"):
-        lines.append(f"<b>Crop:</b> <code>{item['crop_filename']}</code>")
+        lines.append(
+            f"<b>Crop:</b> <code>{html.escape(str(item['crop_filename']))}</code>"
+        )
     lines += [
         f"<b>Page:</b> {item.get('page', '?')}",
         f"<b>PDF:</b> ({pdf.get('x', '?')}, {pdf.get('y', '?')})",
@@ -159,7 +202,7 @@ def build_popup_html(item: dict) -> str:
     crop = item.get("crop_image")
     if crop:
         lines.append(
-            f"<br><img src='{crop}' width='220' "
+            f"<br><img src='{html.escape(crop)}' width='220' "
             f"style='margin-top:6px;border:1px solid #ccc'>"
         )
     return "<br>".join(lines)
@@ -225,23 +268,37 @@ def equipment_to_geojson(equipment: list[dict]) -> dict:
     return {"type": "FeatureCollection", "features": features}
 
 
+def _filter_default_on(layer_name: str, item_sample: dict, config: dict) -> bool:
+    defaults = config.get("filter_defaults", {})
+    eq = item_sample.get("equipment", "")
+    subtype = item_sample.get("subtype", "")
+    eq_def = defaults.get(eq, True)
+    if isinstance(eq_def, dict):
+        return bool(eq_def.get(subtype, True))
+    return bool(eq_def)
+
+
 def build_filter_panel(equipment: list[dict], config: dict) -> str:
     """HTML sidebar for equipment type filters."""
-    subtypes = sorted({item.get("subtype", item.get("equipment", "?")) for item in equipment})
-    defaults = config.get("filter_defaults", {}).get("SPIGOT TAP", {})
+    by_layer: dict[str, dict] = {}
+    for item in equipment:
+        name = equipment_layer_name(item)
+        by_layer.setdefault(name, item)
     checks = []
-    for st in subtypes:
-        checked = "checked" if defaults.get(st, True) else ""
+    for st in sorted(by_layer):
+        checked = "checked" if _filter_default_on(st, by_layer[st], config) else ""
         checks.append(
             f'<label style="display:block;margin:4px 0">'
-            f'<input type="checkbox" class="eq-filter" data-subtype="{st}" {checked}> {st}'
+            f'<input type="checkbox" class="eq-filter" data-subtype="{html.escape(st)}" {checked}> '
+            f"{html.escape(st)}"
             f"</label>"
         )
     return f"""
     <div id="filter-panel" style="
         position:fixed;top:10px;right:10px;z-index:9999;
         background:white;padding:12px 14px;border-radius:8px;
-        box-shadow:0 2px 8px rgba(0,0,0,.25);font:13px sans-serif;max-width:200px">
+        box-shadow:0 2px 8px rgba(0,0,0,.25);font:13px sans-serif;max-width:240px;
+        max-height:70vh;overflow:auto">
       <b>Equipment filters</b>
       {''.join(checks)}
     </div>
@@ -265,12 +322,13 @@ def build_hover_preview_panel() -> str:
 
 def build_hover_script(equipment: list[dict], map_id: str) -> str:
     """Fixed preview panel + bind CircleMarker mouseover."""
-    tap_data = {}
+    eq_data = {}
     for item in equipment:
         if not item.get("geo"):
             continue
-        tap_data[equipment_hover_key(item)] = {
-            "value": item.get("value"),
+        eq_data[equipment_hover_key(item)] = {
+            "title": equipment_display_title(item),
+            "equipment": item.get("equipment"),
             "subtype": item.get("subtype", item.get("type")),
             "spigot_label": item.get("spigot_label"),
             "page": item.get("page"),
@@ -278,8 +336,10 @@ def build_hover_script(equipment: list[dict], map_id: str) -> str:
             "crop_image": item.get("crop_image"),
             "crop_filename": item.get("crop_filename", ""),
             "id": item.get("id", ""),
+            "lat": item["geo"]["lat"],
+            "lng": item["geo"]["lng"],
         }
-    data_json = json.dumps(tap_data)
+    data_json = json.dumps(eq_data)
 
     return f"""
     <style>
@@ -297,18 +357,28 @@ def build_hover_script(equipment: list[dict], map_id: str) -> str:
     </style>
     <script>
     (function() {{
-      var TAP_DATA = {data_json};
+      var EQ_DATA = {data_json};
       var panel = document.getElementById('hover-preview');
       var title = document.getElementById('hp-title');
       var meta = document.getElementById('hp-meta');
       var img = document.getElementById('hp-img');
       var fname = document.getElementById('hp-filename');
 
-      function showPreview(key) {{
-        var d = TAP_DATA[key];
+      function findByLatLng(lat, lng) {{
+        var best = null, bestD = 1e9;
+        Object.keys(EQ_DATA).forEach(function(k) {{
+          var d = EQ_DATA[k];
+          var dist = Math.hypot(d.lat - lat, d.lng - lng);
+          if (dist < bestD) {{ bestD = dist; best = d; }}
+        }});
+        return bestD < 1e-5 ? best : null;
+      }}
+
+      function showPreview(d) {{
         if (!d) return;
-        title.textContent = d.value + ' dB · ' + d.subtype;
-        meta.innerHTML = '<b>Spigot:</b> ' + (d.spigot_label || '—')
+        title.textContent = d.title;
+        meta.innerHTML = '<b>' + (d.equipment || '') + '</b>'
+          + (d.spigot_label ? ('<br><b>Spigot:</b> ' + d.spigot_label) : '')
           + '<br><b>Page:</b> ' + d.page
           + ' &nbsp; <b>Conf:</b> ' + d.confidence
           + '<br><span style="font-size:10px;color:#888">' + d.id + '</span>';
@@ -332,8 +402,7 @@ def build_hover_script(equipment: list[dict], map_id: str) -> str:
         map.eachLayer(function(layer) {{
           if (layer instanceof L.CircleMarker) {{
             layer.on('mouseover', function(e) {{
-              var k = e.latlng.lat.toFixed(6) + ',' + e.latlng.lng.toFixed(6);
-              showPreview(k);
+              showPreview(findByLatLng(e.latlng.lat, e.latlng.lng));
             }});
             layer.on('mouseout', hidePreview);
           }}
@@ -387,16 +456,25 @@ def build_map(
         control_scale=True,
     )
 
-    for layer in config.get("tiles", {}).get("layers", []):
+    tile_cfg = config.get("tiles", {}) or {}
+    layers = list(tile_cfg.get("layers") or [])
+    default_name = tile_cfg.get("default")
+    # Folium shows the last base layer added; put the configured default last.
+    if default_name and layers:
+        preferred = [L for L in layers if L.get("name") == default_name]
+        others = [L for L in layers if L.get("name") != default_name]
+        layers = others + preferred
+    for layer in layers:
         folium.TileLayer(
             tiles=layer["url"],
             attr=layer.get("attribution", ""),
             name=layer["name"],
             overlay=False,
             control=True,
+            max_zoom=21,
         ).add_to(m)
 
-    if not config.get("tiles", {}).get("layers"):
+    if not layers:
         folium.TileLayer("OpenStreetMap").add_to(m)
 
     groups: dict[str, folium.FeatureGroup] = {}
@@ -404,9 +482,9 @@ def build_map(
         geo = item.get("geo")
         if not geo:
             continue
-        subtype = item.get("subtype", item.get("equipment", "Other"))
-        if subtype not in groups:
-            groups[subtype] = folium.FeatureGroup(name=subtype, show=True)
+        layer_name = equipment_layer_name(item)
+        if layer_name not in groups:
+            groups[layer_name] = folium.FeatureGroup(name=layer_name, show=True)
         color = equipment_color(item, config)
         marker = folium.CircleMarker(
             location=[geo["lat"], geo["lng"]],
@@ -423,7 +501,7 @@ def build_map(
                 class_name="tap-tooltip",
             ),
         )
-        marker.add_to(groups[subtype])
+        marker.add_to(groups[layer_name])
 
     for grp in groups.values():
         grp.add_to(m)
@@ -460,12 +538,97 @@ def build_map(
     return m
 
 
+def _resolve_crop_source(crop_image: str | None, crop_filename: str | None) -> Path | None:
+    """Find a crop file on disk from report path or filename."""
+    candidates: list[Path] = []
+    if crop_image:
+        raw = str(crop_image).replace("\\", "/")
+        # strip leading ../ used by older maps/ layout
+        while raw.startswith("../"):
+            raw = raw[3:]
+        candidates.append(BASE / raw)
+        candidates.append(Path(raw))
+    if crop_filename:
+        name = Path(str(crop_filename)).name
+        candidates.append(SRC_TAP_CROPS / name)
+        candidates.append(SRC_EQUIPMENT_CROPS / name)
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def package_equipment_for_share(
+    equipment: list[dict],
+    package_dir: Path,
+) -> tuple[list[dict], int]:
+    """
+    Copy crop images into package_dir and rewrite crop_image to portable
+    relative paths (tap_crops/... or equipment_crops/...) next to the HTML.
+    """
+    tap_dst = package_dir / "tap_crops"
+    eq_dst = package_dir / "equipment_crops"
+    tap_dst.mkdir(parents=True, exist_ok=True)
+    eq_dst.mkdir(parents=True, exist_ok=True)
+
+    portable: list[dict] = []
+    copied = 0
+    for item in equipment:
+        row = dict(item)
+        src = _resolve_crop_source(row.get("crop_image"), row.get("crop_filename"))
+        if src is None:
+            portable.append(row)
+            continue
+
+        # Prefer tap_crops naming when source lives there
+        if SRC_TAP_CROPS in src.parents or src.parent.name == "tap_crops":
+            rel_dir = "tap_crops"
+            dest = tap_dst / src.name
+        else:
+            rel_dir = "equipment_crops"
+            dest = eq_dst / src.name
+
+        if not dest.exists() or dest.stat().st_mtime < src.stat().st_mtime:
+            shutil.copy2(src, dest)
+            copied += 1
+
+        row["crop_filename"] = src.name
+        row["crop_image"] = f"{rel_dir}/{src.name}"
+        portable.append(row)
+
+    return portable, copied
+
+
+def write_share_readme(package_dir: Path) -> None:
+    (package_dir / "README.txt").write_text(
+        "Network map package\n"
+        "===================\n"
+        "1. Keep this folder together (do not move network_map.html alone).\n"
+        "2. Open network_map.html in a browser.\n"
+        "3. Crop images load from tap_crops/ and equipment_crops/ beside the HTML.\n"
+        "4. To share: zip this whole folder (or use map_package.zip from the project).\n"
+        "   Basemap tiles still need internet.\n",
+        encoding="utf-8",
+    )
+
+
+def make_package_zip(package_dir: Path, zip_path: Path) -> Path:
+    """Create zip of package_dir contents; zip opens as map_package/…"""
+    if zip_path.exists():
+        zip_path.unlink()
+    # make_archive adds .zip; pass stem path
+    stem = zip_path.with_suffix("")
+    archive = shutil.make_archive(str(stem), "zip", root_dir=str(package_dir.parent), base_dir=package_dir.name)
+    return Path(archive)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Plot georeferenced telecom equipment")
     parser.add_argument("--geocode", action="store_true", help="Refresh control points")
     parser.add_argument("--page", type=int, default=None, help="Filter by PDF page")
     parser.add_argument("--no-lines", action="store_true", help="Skip cable extraction")
     parser.add_argument("--no-enrich", action="store_true", help="Skip re-enriching report")
+    parser.add_argument("--no-zip", action="store_true", help="Skip writing map_package.zip")
     args = parser.parse_args()
 
     config = load_map_config()
@@ -511,28 +674,44 @@ def main() -> int:
         doc.close()
         print(f"  {len(line_features)} segments")
 
-    geojson = equipment_to_geojson(equipment)
+    package_dir = BASE / cfg_map.get("package_dir", "map_package")
+    package_dir.mkdir(parents=True, exist_ok=True)
+
+    portable_equipment, n_copied = package_equipment_for_share(equipment, package_dir)
+    print(f"Packaged {n_copied} crop image(s) into {package_dir.name}/")
+
+    geojson = equipment_to_geojson(portable_equipment)
     if line_features:
         geojson["features"].extend(line_features)
 
-    out_geojson = BASE / cfg_map.get("output_geojson", "output/network.geojson")
+    out_geojson = BASE / cfg_map.get("output_geojson", "map_package/network.geojson")
     out_geojson.parent.mkdir(parents=True, exist_ok=True)
     out_geojson.write_text(json.dumps(geojson, indent=2) + "\n")
 
-    out_html = BASE / cfg_map.get("output_html", "maps/network_map.html")
+    out_html = BASE / cfg_map.get("output_html", "map_package/network_map.html")
     out_html.parent.mkdir(parents=True, exist_ok=True)
 
-    m = build_map(equipment, control, accuracy, line_features, config)
+    m = build_map(portable_equipment, control, accuracy, line_features, config)
     m.save(str(out_html))
 
-    acc_path = BASE / cfg_map.get("accuracy_report", "output/georef_accuracy.json")
+    acc_path = BASE / cfg_map.get("accuracy_report", "map_package/georef_accuracy.json")
     acc_path.parent.mkdir(parents=True, exist_ok=True)
     acc_path.write_text(json.dumps(accuracy, indent=2) + "\n")
+
+    write_share_readme(package_dir)
+
+    zip_path = None
+    if not args.no_zip:
+        zip_path = BASE / cfg_map.get("output_zip", "map_package.zip")
+        zip_path = make_package_zip(package_dir, zip_path)
 
     print(f"GeoJSON → {out_geojson}")
     print(f"Map     → {out_html}")
     print(f"Accuracy→ {acc_path}")
-    print("\nOpen maps/network_map.html in your browser.")
+    if zip_path:
+        print(f"Zip     → {zip_path}")
+    print(f"\nOpen {out_html.relative_to(BASE)} in your browser.")
+    print("To share: send map_package.zip (images stay with the map).")
     return 0
 
 

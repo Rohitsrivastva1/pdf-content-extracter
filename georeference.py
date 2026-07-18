@@ -168,8 +168,6 @@ def _spigot_subtype(tap_type: str) -> str:
 
 
 def _extraction_confidence(tap: dict) -> float:
-    if "yolo_conf" in tap:
-        return round(float(tap["yolo_conf"]), 3)
     dist = float(tap.get("label_dist_px", 30))
     return round(max(0.5, min(1.0, 1.0 - dist / 80.0)), 3)
 
@@ -179,21 +177,65 @@ def _equipment_id(equipment_type: str, page: int, x: float, y: float, idx: int) 
     return f"{prefix}_{idx:03d}_P{page}_{round(x)}_{round(y)}"
 
 
-def _crop_relpath(tap: dict, crops_dir: str = "tap_crops") -> tuple[str | None, str]:
-    from label_utils import tap_crop_name
+def _attach_crop(
+    record: dict,
+    kind: str,
+    page: int,
+    x: float,
+    y: float,
+    *,
+    page_obj=None,
+    prefer_tap_crop: bool = False,
+    tap_value: int | None = None,
+) -> dict:
+    """
+    Attach crop_image / crop_filename to a record.
+    Prefer existing tap_crops for taps; otherwise render into equipment_crops/.
+    """
+    from label_utils import (
+        EQUIPMENT_CROP_DIR,
+        PDF_PATH,
+        equipment_crop_name,
+        render_point_crop,
+        tap_crop_name,
+    )
 
-    name = tap_crop_name({
-        "value": tap.get("value", tap.get("pdf", {}).get("value", 0)),
-        "page": tap.get("page", tap.get("pdf", {}).get("page", 1)),
-        "x": tap.get("x", tap.get("pdf", {}).get("x", 0)),
-        "y": tap.get("y", tap.get("pdf", {}).get("y", 0)),
-    })
-    path = BASE / crops_dir / name
-    rel = f"../{crops_dir}/{name}" if path.exists() else None
-    return rel, name
+    # Reuse existing tap crop when available
+    if prefer_tap_crop and tap_value is not None:
+        tap_name = tap_crop_name({
+            "value": tap_value,
+            "page": page,
+            "x": x,
+            "y": y,
+        })
+        tap_path = BASE / "tap_crops" / tap_name
+        if tap_path.exists():
+            record["crop_filename"] = tap_name
+            # Portable path used inside map_package/ (plot_map copies crops there)
+            record["crop_image"] = f"tap_crops/{tap_name}"
+            return record
+
+    name = equipment_crop_name(kind, page, x, y)
+    out_path = EQUIPMENT_CROP_DIR / name
+    if not out_path.exists() and page_obj is not None:
+        render_point_crop(page_obj, x, y, out_path)
+    elif not out_path.exists():
+        # Lazy open PDF for a single crop
+        import fitz
+
+        doc = fitz.open(PDF_PATH)
+        try:
+            render_point_crop(doc[page - 1], x, y, out_path)
+        finally:
+            doc.close()
+
+    record["crop_filename"] = name
+    if out_path.exists():
+        record["crop_image"] = f"equipment_crops/{name}"
+    return record
 
 
-def enrich_tap_record(tap: dict, tform, idx: int) -> dict:
+def enrich_tap_record(tap: dict, tform, idx: int, page_obj=None) -> dict:
     """Convert legacy tap dict to production equipment record with geo."""
     x = float(tap["x"])
     y = float(tap["y"])
@@ -207,29 +249,193 @@ def enrich_tap_record(tap: dict, tform, idx: int) -> dict:
         "subtype": subtype,
         "value": tap["value"],
         "type": tap["type"],
-        "spigot_label": tap["spigot_label"],
+        "spigot_label": tap.get("spigot_label"),
+        "shape": tap.get("shape"),
+        "type_source": tap.get("type_source", "spigot_label"),
+        "terminator_found": bool(tap.get("terminator_found")),
+        "terminator": tap.get("terminator"),
         "page": page,
         "pdf": {"x": round(x, 1), "y": round(y, 1)},
         "geo": {"lat": round(lat, 7), "lng": round(lon, 7)},
         "confidence": _extraction_confidence(tap),
         "label_dist_px": tap.get("label_dist_px"),
+        "label": f"{tap['value']} dB",
     }
-    crop, crop_filename = _crop_relpath(tap)
-    record["crop_filename"] = crop_filename
-    if crop:
-        record["crop_image"] = crop
-    return record
+    return _attach_crop(
+        record,
+        "spigot_tap",
+        page,
+        x,
+        y,
+        page_obj=page_obj,
+        prefer_tap_crop=True,
+        tap_value=int(tap["value"]),
+    )
+
+
+def enrich_generic_record(
+    item: dict,
+    tform,
+    idx: int,
+    *,
+    equipment: str,
+    subtype: str,
+    kind: str,
+    page_obj=None,
+    extra: dict | None = None,
+) -> dict:
+    """Georeference any x/y equipment dict into a map record with crop."""
+    x = float(item["x"])
+    y = float(item["y"])
+    page = int(item.get("page", 1))
+    lat, lon = pdf_to_gps(tform, x, y)
+    record = {
+        "id": _equipment_id(equipment, page, x, y, idx),
+        "equipment": equipment,
+        "subtype": subtype,
+        "type": item.get("type", equipment),
+        "page": page,
+        "pdf": {"x": round(x, 1), "y": round(y, 1)},
+        "geo": {"lat": round(lat, 7), "lng": round(lon, 7)},
+        "confidence": 0.9,
+        "label": subtype or equipment,
+    }
+    if extra:
+        record.update(extra)
+    return _attach_crop(record, kind, page, x, y, page_obj=page_obj)
 
 
 def enrich_equipment_report(
     report: dict,
     tform,
     accuracy: dict | None = None,
+    *,
+    generate_crops: bool = True,
 ) -> dict:
-    """Add `equipment` array with geo coords; preserve legacy `taps`."""
-    equipment = []
-    for idx, tap in enumerate(report.get("taps", []), start=1):
-        equipment.append(enrich_tap_record(tap, tform, idx))
+    """
+    Build unified `equipment` array with geo + crop previews for:
+    taps, fibre splices, mid-span taps, directional couplers, terminators.
+    """
+    import fitz
+    from label_utils import EQUIPMENT_CROP_DIR, PDF_PATH
+
+    if generate_crops:
+        EQUIPMENT_CROP_DIR.mkdir(parents=True, exist_ok=True)
+
+    doc = fitz.open(PDF_PATH) if generate_crops else None
+    pages_cache: dict[int, Any] = {}
+
+    def page_for(page_num: int):
+        if doc is None:
+            return None
+        if page_num not in pages_cache:
+            pages_cache[page_num] = doc[page_num - 1]
+        return pages_cache[page_num]
+
+    equipment: list[dict] = []
+    idx = 1
+
+    for tap in report.get("taps", []):
+        equipment.append(
+            enrich_tap_record(tap, tform, idx, page_obj=page_for(int(tap.get("page", 1))))
+        )
+        idx += 1
+
+    for sp in report.get("fibre_splices", []):
+        subtype = sp.get("subtype") or (
+            "PROPOSED" if "PROPOSED" in str(sp.get("type", "")).upper() else "EXISTING"
+        )
+        equipment.append(
+            enrich_generic_record(
+                sp,
+                tform,
+                idx,
+                equipment="FIBRE SPLICE",
+                subtype=subtype,
+                kind="fibre_splice",
+                page_obj=page_for(int(sp.get("page", 1))),
+                extra={
+                    "style": sp.get("style"),
+                    "in_oval": sp.get("in_oval"),
+                    "in_legend": sp.get("in_legend"),
+                    "label": f"FIBRE SPLICE · {subtype}",
+                },
+            )
+        )
+        idx += 1
+
+    for mid in report.get("mid_span_taps", []):
+        equipment.append(
+            enrich_generic_record(
+                mid,
+                tform,
+                idx,
+                equipment="MID-SPAN TAP",
+                subtype="MID-SPAN TAP",
+                kind="mid_span_tap",
+                page_obj=page_for(int(mid.get("page", 1))),
+                extra={
+                    "style": mid.get("style"),
+                    "in_legend": mid.get("in_legend"),
+                    "label": "MID-SPAN TAP",
+                },
+            )
+        )
+        idx += 1
+
+    for dc in report.get("directional_couplers", []):
+        equipment.append(
+            enrich_generic_record(
+                dc,
+                tform,
+                idx,
+                equipment="DIRECTIONAL COUPLER",
+                subtype="DIRECTIONAL COUPLER",
+                kind="directional_coupler",
+                page_obj=page_for(int(dc.get("page", 1))),
+                extra={
+                    "style": dc.get("style"),
+                    "n_hatch": dc.get("n_hatch"),
+                    "in_legend": dc.get("in_legend"),
+                    "label": "DIRECTIONAL COUPLER",
+                },
+            )
+        )
+        idx += 1
+
+    # Terminators as standalone markers (at zigzag position)
+    for tap in report.get("taps", []):
+        if not tap.get("terminator_found"):
+            continue
+        term = tap.get("terminator") or {}
+        if not term or "x" not in term or "y" not in term:
+            continue
+        term_item = {
+            "x": term["x"],
+            "y": term["y"],
+            "page": tap.get("page", 1),
+            "type": "TERMINATOR",
+        }
+        equipment.append(
+            enrich_generic_record(
+                term_item,
+                tform,
+                idx,
+                equipment="TERMINATOR",
+                subtype="TERMINATOR",
+                kind="terminator",
+                page_obj=page_for(int(tap.get("page", 1))),
+                extra={
+                    "attached_tap_value": tap.get("value"),
+                    "attached_tap_type": tap.get("type"),
+                    "label": "TERMINATOR",
+                },
+            )
+        )
+        idx += 1
+
+    if doc is not None:
+        doc.close()
 
     report = dict(report)
     report["equipment"] = equipment

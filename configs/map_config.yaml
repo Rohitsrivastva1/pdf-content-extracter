@@ -1,24 +1,28 @@
 # Telecom GIS map configuration — equipment-agnostic styling
 
 map:
-  default_center_zoom: 15
-  output_html: maps/network_map.html
-  output_geojson: output/network.geojson
-  accuracy_report: output/georef_accuracy.json
+  default_center_zoom: 18
+  # Self-contained share folder: zip map_package/ and images still work.
+  package_dir: map_package
+  output_html: map_package/network_map.html
+  output_geojson: map_package/network.geojson
+  accuracy_report: map_package/georef_accuracy.json
+  output_zip: map_package.zip
   warn_if_mean_error_m: 5.0
 
 tiles:
-  default: OpenStreetMap
+  # Google Streets shows house numbers (addr labels) at neighborhood zoom.
+  default: Google Streets
   layers:
     - name: OpenStreetMap
       url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       attribution: "© OpenStreetMap contributors"
-    - name: Google Streets
-      url: "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
-      attribution: "© Google"
     - name: Carto Light
       url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
       attribution: "© CartoDB"
+    - name: Google Streets
+      url: "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
+      attribution: "© Google"
 
 equipment_colors:
   SPIGOT TAP:
@@ -26,6 +30,16 @@ equipment_colors:
     "4-SPIGOT": "#2563eb"
     "8-SPIGOT": "#16a34a"
     default: "#6b7280"
+  FIBRE SPLICE:
+    EXISTING: "#bf0a9e"
+    PROPOSED: "#d946ef"
+    default: "#bf0a9e"
+  MID-SPAN TAP:
+    default: "#0d9488"
+  DIRECTIONAL COUPLER:
+    default: "#8c4a12"
+  TERMINATOR:
+    default: "#1d4ed8"
   NODE: "#dc2626"
   AMPLIFIER: "#ea580c"
   POLE: "#92400e"
@@ -38,6 +52,12 @@ filter_defaults:
     "4-SPIGOT": true
     "8-SPIGOT": true
     "2-SPIGOT": true
+  FIBRE SPLICE:
+    EXISTING: true
+    PROPOSED: true
+  MID-SPAN TAP: true
+  DIRECTIONAL COUPLER: true
+  TERMINATOR: true
   NODE: true
   AMPLIFIER: true
   POLE: true

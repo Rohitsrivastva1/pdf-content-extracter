@@ -31,6 +31,11 @@ HEADERS = [
     "Subtype",
     "Tap Value (dB)",
     "Spigot Label",
+    "Shape",
+    "Type Source",
+    "Terminator Found",
+    "Terminator Dist (px)",
+    "Terminator Source",
     "Type",
     "Page",
     "PDF X",
@@ -45,11 +50,16 @@ HEADERS = [
 ]
 
 IMAGE_COL = len(HEADERS)
-IMAGE_MAX_PX = 140
-ROW_HEIGHT = 110
+# Large embeds so square/octagon + n/n stay readable in Excel
+IMAGE_MAX_PX = 480
+ROW_HEIGHT = 370
 HEADER_FILL = PatternFill("solid", fgColor="1F4E79")
 HEADER_FONT = Font(bold=True, color="FFFFFF")
 WRAP = Alignment(vertical="top", wrap_text=True)
+SOURCE_FILL = {
+    "spigot_label": PatternFill("solid", fgColor="C6EFCE"),  # green = high confidence
+    "shape": PatternFill("solid", fgColor="FFEB9C"),  # yellow = review
+}
 
 
 def load_report(path: Path) -> dict:
@@ -69,7 +79,11 @@ def equipment_rows(report: dict, page: int | None = None) -> list[dict]:
                 "subtype": item["type"].replace(" TAP", "").replace("-SPIGOT", "-SPIGOT"),
                 "value": item["value"],
                 "type": item["type"],
-                "spigot_label": item["spigot_label"],
+                "spigot_label": item.get("spigot_label"),
+                "shape": item.get("shape"),
+                "type_source": item.get("type_source", "spigot_label"),
+                "terminator_found": bool(item.get("terminator_found")),
+                "terminator": item.get("terminator"),
                 "page": item["page"],
                 "pdf": {"x": item["x"], "y": item["y"]},
                 "geo": {},
@@ -96,10 +110,11 @@ def resize_image(path: Path, max_px: int = IMAGE_MAX_PX) -> BytesIO | None:
     if not path.exists():
         return None
 
-    img = Image.open(path)
+    img = Image.open(path).convert("RGB")
+    # High-quality downscale for Excel (avoid muddy 160px thumbs)
     img.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
     buf = BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf, format="PNG", optimize=True)
     buf.seek(0)
     return buf
 
@@ -133,6 +148,27 @@ def write_summary(ws, report: dict, count: int) -> None:
     for k, v in (report.get("tap_type_counts") or {}).items():
         rows.append((f"  {k}", v))
 
+    rows.append(("", ""))
+    rows.append(("Tap source counts", ""))
+    for k, v in (report.get("tap_source_counts") or {}).items():
+        rows.append((f"  {k}", v))
+    rows.append(("terminator_found count", report.get("terminator_found_count", "")))
+    rows.append(("", ""))
+    rows.append(("Color key (Excel Type Source)", ""))
+    rows.append(("  green Type Source", "spigot_label = high confidence (n/n)"))
+    rows.append(("  yellow Type Source", "shape = review (no n/n, inferred)"))
+    rows.append(("  blue Terminator Found", "YES = zigzag TERMINATOR near tap"))
+    rows.append(("", ""))
+    rows.append(("Color key (crop images)", ""))
+    rows.append(("  RED circle", "tap value (n/n-paired)"))
+    rows.append(("  ORANGE circle", "tap inferred from shape only (no n/n)"))
+    rows.append(("  GREEN circle", "n/n spigot label"))
+    rows.append(("  BLUE diamond+T", "TERMINATOR zigzag near the tap"))
+    rows.append(("", ""))
+    rows.append(("Sheets", ""))
+    rows.append(("  Taps", "All taps with crops"))
+    rows.append(("  Terminators", "Only taps with terminator_found=YES (for review)"))
+
     georef = report.get("georef") or {}
     if georef:
         rows.extend([
@@ -153,8 +189,8 @@ def write_summary(ws, report: dict, count: int) -> None:
         cell.alignment = WRAP
 
 
-def write_taps_sheet(ws, items: list[dict]) -> None:
-    ws.title = "Taps"
+def write_taps_sheet(ws, items: list[dict], title: str = "Taps") -> None:
+    ws.title = title
 
     for col, header in enumerate(HEADERS, start=1):
         cell = ws.cell(row=1, column=col, value=header)
@@ -164,13 +200,17 @@ def write_taps_sheet(ws, items: list[dict]) -> None:
 
     # column widths
     widths = {
-        1: 5, 2: 22, 3: 14, 4: 12, 5: 12, 6: 12, 7: 16, 8: 6,
-        9: 9, 10: 9, 11: 12, 12: 12, 13: 14, 14: 11, 15: 12, 16: 30, 17: 20,
+        1: 5, 2: 22, 3: 14, 4: 12, 5: 12, 6: 12, 7: 10, 8: 14, 9: 12, 10: 14,
+        11: 14, 12: 16, 13: 6, 14: 9, 15: 9, 16: 12, 17: 12, 18: 14, 19: 11,
+        20: 12, 21: 30, 22: 62,
     }
     for col, width in widths.items():
         ws.column_dimensions[get_column_letter(col)].width = width
 
     ws.freeze_panes = "A2"
+    source_col = HEADERS.index("Type Source") + 1
+    term_col = HEADERS.index("Terminator Found") + 1
+    maps_col = HEADERS.index("Google Maps") + 1
 
     for idx, item in enumerate(items, start=1):
         row = idx + 1
@@ -179,6 +219,9 @@ def write_taps_sheet(ws, items: list[dict]) -> None:
         lat = geo.get("lat")
         lon = geo.get("lng", geo.get("lon"))
         url = maps_url(lat, lon)
+        source = item.get("type_source") or "spigot_label"
+        term = bool(item.get("terminator_found"))
+        term_info = item.get("terminator") or {}
 
         values = [
             idx,
@@ -186,7 +229,12 @@ def write_taps_sheet(ws, items: list[dict]) -> None:
             item.get("equipment", "SPIGOT TAP"),
             item.get("subtype", ""),
             item.get("value"),
-            item.get("spigot_label", ""),
+            item.get("spigot_label") or "",
+            item.get("shape") or "",
+            source,
+            "YES" if term else "NO",
+            term_info.get("dist_px", "") if term else "",
+            term_info.get("source", "") if term else "",
             item.get("type", ""),
             item.get("page"),
             pdf.get("x"),
@@ -204,8 +252,14 @@ def write_taps_sheet(ws, items: list[dict]) -> None:
             cell = ws.cell(row=row, column=col, value=value)
             cell.alignment = WRAP
 
+        fill = SOURCE_FILL.get(source)
+        if fill:
+            ws.cell(row=row, column=source_col).fill = fill
+        if term:
+            ws.cell(row=row, column=term_col).fill = PatternFill("solid", fgColor="BDD7EE")
+
         if url:
-            link_cell = ws.cell(row=row, column=13)
+            link_cell = ws.cell(row=row, column=maps_col)
             link_cell.hyperlink = url
             link_cell.style = "Hyperlink"
 
@@ -216,8 +270,9 @@ def write_taps_sheet(ws, items: list[dict]) -> None:
             buf = resize_image(path)
             if buf:
                 img = XLImage(buf)
-                img.width = min(img.width, IMAGE_MAX_PX)
-                img.height = min(img.height, IMAGE_MAX_PX)
+                # Preserve aspect; size already capped in resize_image
+                img.width = IMAGE_MAX_PX
+                img.height = IMAGE_MAX_PX
                 anchor = f"{get_column_letter(IMAGE_COL)}{row}"
                 ws.add_image(img, anchor)
 
@@ -238,7 +293,11 @@ def export_excel(
     summary_ws = wb.active
     write_summary(summary_ws, report, len(items))
     taps_ws = wb.create_sheet("Taps", 1)
-    write_taps_sheet(taps_ws, items)
+    write_taps_sheet(taps_ws, items, title="Taps")
+
+    term_items = [i for i in items if i.get("terminator_found")]
+    term_ws = wb.create_sheet("Terminators", 2)
+    write_taps_sheet(term_ws, term_items, title="Terminators")
 
     wb.save(output_path)
     return output_path
@@ -258,7 +317,7 @@ def main() -> int:
         return 1
 
     print(f"Exported {args.report.name} → {out}")
-    print(f"Open: open {out}")
+    print(f"Open: open '{out}'")
     return 0
 
 
