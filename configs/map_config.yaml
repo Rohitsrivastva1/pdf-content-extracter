@@ -1,5 +1,16 @@
 # Telecom GIS map configuration — equipment-agnostic styling
 
+# Source PDF and working paths (override with HH_PDF_PATH / --pdf)
+paths:
+  # Prefer a local copy under data/pdfs/, or set an absolute path / HH_PDF_PATH
+  pdf: data/pdfs/drawing.pdf
+  report: equipment_report.json
+  control_points: control_points.json
+  tap_crops: tap_crops
+  equipment_crops: equipment_crops
+  page_overviews: page_overviews
+  output: output
+
 map:
   default_center_zoom: 18
   # Self-contained share folder: zip map_package/ and images still work.
@@ -44,7 +55,10 @@ equipment_colors:
   AMPLIFIER: "#ea580c"
   POLE: "#92400e"
   CABINET: "#7c3aed"
-  SPLITTER: "#6b7280"
+  SPLITTER:
+    "2-WAY": "#64748b"
+    "3-WAY": "#475569"
+    default: "#6b7280"
   default: "#374151"
 
 filter_defaults:
@@ -62,7 +76,9 @@ filter_defaults:
   AMPLIFIER: true
   POLE: true
   CABINET: true
-  SPLITTER: true
+  SPLITTER:
+    "2-WAY": true
+    "3-WAY": true
 
 marker:
   radius: 9

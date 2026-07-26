@@ -28,10 +28,12 @@ from georeference import (
 )
 from label_utils import PDF_PATH
 from osm_intersections import find_intersections
+from shared.paths import get_paths
 
 BASE = Path(__file__).resolve().parent
-CONTROL_JSON = BASE / "control_points.json"
-ACCURACY_JSON = BASE / "output" / "georef_accuracy.json"
+_paths = get_paths()
+CONTROL_JSON = _paths.control_points
+ACCURACY_JSON = _paths.output / "georef_accuracy.json"
 PAGE_ZOOM = 2.0
 MAP_BBOX = (120, 120, 2150, 1320)
 
@@ -77,17 +79,17 @@ DEFAULT_OSM = [
 
 
 def render_page(page_num: int = 1) -> tuple[object, float]:
-    doc = fitz.open(PDF_PATH)
-    page = doc[page_num - 1]
-    mat = fitz.Matrix(PAGE_ZOOM, PAGE_ZOOM)
-    pix = page.get_pixmap(matrix=mat, colorspace=fitz.csRGB)
-    img = cv2.cvtColor(
-        __import__("numpy").frombuffer(pix.samples, dtype="uint8").reshape(
-            pix.height, pix.width, pix.n
-        ),
-        cv2.COLOR_RGB2BGR,
-    )
-    doc.close()
+    pdf = get_paths().pdf
+    with fitz.open(pdf) as doc:
+        page = doc[page_num - 1]
+        mat = fitz.Matrix(PAGE_ZOOM, PAGE_ZOOM)
+        pix = page.get_pixmap(matrix=mat, colorspace=fitz.csRGB)
+        img = cv2.cvtColor(
+            __import__("numpy").frombuffer(pix.samples, dtype="uint8").reshape(
+                pix.height, pix.width, pix.n
+            ),
+            cv2.COLOR_RGB2BGR,
+        )
     return img, PAGE_ZOOM
 
 

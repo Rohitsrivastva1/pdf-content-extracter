@@ -1,24 +1,40 @@
-# Generated verification crops (packaged copies live in map_package/)
+# Generated verification / review crops
 /tap_crops/
 /equipment_crops/
 /page_overviews/
 /data/tap_crops/
-
-# Working / legacy map outputs
+/data/validation_crops/
+/data/pdfs/*.pdf
+!/data/pdfs/.gitkeep
 /output/
 /maps/
+/network_map.html
+/network_taps.geojson
 
-# Zip is regenerable via: python3 plot_map.py
+# Regenerable map share package (HTML + crops + geojson)
+/map_package/
 /map_package.zip
+
+# Generated extraction report (may contain drawing PII / labels)
+/equipment_report.json
 
 # Python
 __pycache__/
 *.pyc
 .venv/
 venv/
+.pytest_cache/
+*.egg-info/
 
 # OS
 .DS_Store
 
-# Large / proprietary source PDF (keep local; paths in scripts point to Downloads)
+# Large / proprietary source PDF (keep local under data/pdfs/ or HH_PDF_PATH)
 *.pdf
+
+# Excel / image artifacts
+*.xlsx
+*.png
+*.jpg
+*.jpeg
+!calibrate_web/**

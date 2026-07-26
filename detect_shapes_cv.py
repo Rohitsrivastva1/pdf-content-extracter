@@ -1,7 +1,7 @@
 """
 Detect Circle / Square / Triangle symbols on engineering-plan page snapshots.
 
-Uses classical CV (Hough + contours) on black line art in Rogers-style drawings.
+Uses classical CV (Hough + contours) on black line art in plant drawings.
 Requires page PNGs from snapshot_pages.py (default: page_overviews/).
 
 Usage:

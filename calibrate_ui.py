@@ -24,8 +24,6 @@ from urllib.parse import urlparse
 import fitz
 
 from georeference import (
-    CONTROL_JSON,
-    REPORT_JSON,
     compute_affine_transform,
     enrich_equipment_report,
     load_control_points,
@@ -33,18 +31,45 @@ from georeference import (
     save_control_points,
     validate_transform,
 )
-from label_utils import PDF_PATH
+from shared.paths import get_paths
 
 BASE = Path(__file__).resolve().parent
 WEB_DIR = BASE / "calibrate_web"
-PAGE_CACHE_DIR = BASE / "output" / "calibrate_pages"
-MAP_CONFIG = BASE / "configs" / "map_config.yaml"
-PACKAGE_DIR = BASE / "map_package"
-MAP_HTML = PACKAGE_DIR / "network_map.html"
-PACKAGE_ACCURACY = PACKAGE_DIR / "georef_accuracy.json"
 HOST = "127.0.0.1"
 PORT = 8765
 RENDER_ZOOM = 2.0
+MAX_BODY_BYTES = 2 * 1024 * 1024  # 2 MiB
+
+# Resolved at request time via _state() so --pdf / HH_PDF_PATH work
+def _state():
+    paths = get_paths()
+    return {
+        "pdf": paths.pdf,
+        "control": paths.control_points,
+        "report": paths.report,
+        "package": paths.package_dir,
+        "map_html": paths.package_dir / "network_map.html",
+        "package_accuracy": paths.package_dir / "georef_accuracy.json",
+        "accuracy": paths.output / "georef_accuracy.json",
+        "page_cache": paths.output / "calibrate_pages",
+        "map_config": paths.config_yaml,
+    }
+
+
+def _safe_under(root: Path, rel: str) -> Path | None:
+    """Resolve rel under root; return None if it escapes (path traversal)."""
+    if not rel or rel.startswith(("/", "\\")):
+        return None
+    parts = Path(rel).parts
+    if ".." in parts or any(p.startswith("/") for p in parts):
+        return None
+    root = root.resolve()
+    target = (root / rel).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        return None
+    return target
 
 
 def _tile_layers() -> dict[str, Any]:
@@ -59,12 +84,13 @@ def _tile_layers() -> dict[str, Any]:
             }
         ],
     }
-    if not MAP_CONFIG.exists():
+    cfg_path = _state()["map_config"]
+    if not cfg_path.exists():
         return default
     try:
         import yaml
 
-        cfg = yaml.safe_load(MAP_CONFIG.read_text()) or {}
+        cfg = yaml.safe_load(cfg_path.read_text()) or {}
         tiles = cfg.get("tiles") or {}
         layers = tiles.get("layers") or default["layers"]
         return {
@@ -76,39 +102,39 @@ def _tile_layers() -> dict[str, Any]:
 
 
 def _pdf_page_count() -> int:
-    doc = fitz.open(PDF_PATH)
-    n = doc.page_count
-    doc.close()
-    return n
+    pdf = _state()["pdf"]
+    with fitz.open(pdf) as doc:
+        return doc.page_count
 
 
 def _page_size(page_num: int) -> dict[str, float]:
-    doc = fitz.open(PDF_PATH)
-    page = doc[page_num - 1]
-    rect = page.rect
-    info = {"width": float(rect.width), "height": float(rect.height), "page": page_num}
-    doc.close()
-    return info
+    with fitz.open(_state()["pdf"]) as doc:
+        page = doc[page_num - 1]
+        rect = page.rect
+        return {"width": float(rect.width), "height": float(rect.height), "page": page_num}
 
 
 def _render_page_png(page_num: int) -> Path:
-    PAGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    out = PAGE_CACHE_DIR / f"page_{page_num}_z{RENDER_ZOOM:g}.png"
-    if out.exists() and out.stat().st_mtime >= PDF_PATH.stat().st_mtime:
+    st = _state()
+    cache = st["page_cache"]
+    cache.mkdir(parents=True, exist_ok=True)
+    out = cache / f"page_{page_num}_z{RENDER_ZOOM:g}.png"
+    pdf = st["pdf"]
+    if out.exists() and out.stat().st_mtime >= pdf.stat().st_mtime:
         return out
-    doc = fitz.open(PDF_PATH)
-    page = doc[page_num - 1]
-    pix = page.get_pixmap(matrix=fitz.Matrix(RENDER_ZOOM, RENDER_ZOOM), colorspace=fitz.csRGB)
-    pix.save(str(out))
-    doc.close()
+    with fitz.open(pdf) as doc:
+        page = doc[page_num - 1]
+        pix = page.get_pixmap(matrix=fitz.Matrix(RENDER_ZOOM, RENDER_ZOOM), colorspace=fitz.csRGB)
+        pix.save(str(out))
     return out
 
 
 def _points_as_api(points: list[dict] | None = None) -> list[dict]:
+    control = _state()["control"]
     if points is None:
-        if not CONTROL_JSON.exists():
+        if not control.exists():
             return []
-        points = load_control_points(CONTROL_JSON)
+        points = load_control_points(control)
     out = []
     for p in points:
         n = normalize_control_point(p)
@@ -147,22 +173,23 @@ def _apply_points(api_points: list[dict]) -> dict[str, Any]:
     if len(api_points) < 3:
         return {"ok": False, "error": "Need at least 3 complete control points."}
 
+    st = _state()
     for i, p in enumerate(api_points):
         if not str(p.get("name", "")).strip():
             p["name"] = f"Point {i + 1}"
         p["query"] = p.get("query") or "manual_ui"
 
-    save_control_points(api_points, CONTROL_JSON)
-    flat = load_control_points(CONTROL_JSON)
+    save_control_points(api_points, st["control"])
+    flat = load_control_points(st["control"])
     tform = compute_affine_transform(flat)
     accuracy = validate_transform(flat, tform)
-    ACCURACY_JSON.parent.mkdir(parents=True, exist_ok=True)
-    ACCURACY_JSON.write_text(json.dumps(accuracy, indent=2) + "\n")
+    st["accuracy"].parent.mkdir(parents=True, exist_ok=True)
+    st["accuracy"].write_text(json.dumps(accuracy, indent=2) + "\n")
 
-    if REPORT_JSON.exists():
-        report = json.loads(REPORT_JSON.read_text())
+    if st["report"].exists():
+        report = json.loads(st["report"].read_text())
         report = enrich_equipment_report(report, tform, accuracy, generate_crops=False)
-        REPORT_JSON.write_text(json.dumps(report, indent=2) + "\n")
+        st["report"].write_text(json.dumps(report, indent=2) + "\n")
 
     proc = subprocess.run(
         [sys.executable, str(BASE / "plot_map.py"), "--no-enrich", "--no-lines"],
@@ -183,15 +210,16 @@ def _apply_points(api_points: list[dict]) -> dict[str, Any]:
         "accuracy": accuracy,
         "map_url": "/map_package/network_map.html",
         "zip_path": "map_package.zip",
-        "saved": str(CONTROL_JSON.relative_to(BASE)),
+        "saved": str(st["control"].relative_to(BASE)),
         "message": "Control points saved and map package rebuilt.",
     }
 
 
 def _meta() -> dict[str, Any]:
+    st = _state()
     points = _points_as_api()
     accuracy = None
-    for acc_path in (PACKAGE_ACCURACY, ACCURACY_JSON):
+    for acc_path in (st["package_accuracy"], st["accuracy"]):
         if acc_path.exists():
             try:
                 accuracy = json.loads(acc_path.read_text())
@@ -208,15 +236,16 @@ def _meta() -> dict[str, Any]:
             "lng": sum(p["gps"]["lng"] for p in points) / len(points),
         }
 
+    pdf = st["pdf"]
     return {
-        "pdf_name": PDF_PATH.name,
-        "pdf_exists": PDF_PATH.exists(),
-        "page_count": _pdf_page_count() if PDF_PATH.exists() else 0,
+        "pdf_name": pdf.name,
+        "pdf_exists": pdf.exists(),
+        "page_count": _pdf_page_count() if pdf.exists() else 0,
         "render_zoom": RENDER_ZOOM,
         "points": points,
         "accuracy": accuracy,
         "map_center": center,
-        "control_points_path": str(CONTROL_JSON.relative_to(BASE)),
+        "control_points_path": str(st["control"].relative_to(BASE)),
         "tiles": _tile_layers(),
     }
 
@@ -244,6 +273,8 @@ class CalibrateHandler(BaseHTTPRequestHandler):
 
     def _read_json(self) -> Any:
         length = int(self.headers.get("Content-Length", "0") or 0)
+        if length < 0 or length > MAX_BODY_BYTES:
+            raise ValueError(f"Body too large (max {MAX_BODY_BYTES} bytes)")
         raw = self.rfile.read(length) if length else b"{}"
         if not raw:
             return {}
@@ -259,6 +290,7 @@ class CalibrateHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
+        st = _state()
 
         if path in ("/", "/index.html"):
             self._serve_file(WEB_DIR / "index.html", "text/html; charset=utf-8")
@@ -266,18 +298,26 @@ class CalibrateHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/static/"):
             rel = path[len("/static/") :]
-            self._serve_file(WEB_DIR / rel)
+            target = _safe_under(WEB_DIR, rel)
+            if target is None:
+                self._send_json(400, {"error": "Invalid static path"})
+                return
+            self._serve_file(target)
             return
 
         # Convenience aliases used by index.html
         if path in ("/app.js", "/style.css"):
-            self._serve_file(WEB_DIR / path.lstrip("/"))
+            target = _safe_under(WEB_DIR, path.lstrip("/"))
+            if target is None:
+                self._send_json(400, {"error": "Invalid path"})
+                return
+            self._serve_file(target)
             return
 
         if path == "/api/meta":
-            if not PDF_PATH.exists():
+            if not st["pdf"].exists():
                 self._send_json(500, {
-                    "error": f"PDF not found: {PDF_PATH}",
+                    "error": f"PDF not found: {st['pdf']}",
                     "pdf_exists": False,
                 })
                 return
@@ -317,40 +357,53 @@ class CalibrateHandler(BaseHTTPRequestHandler):
 
         # Self-contained map_package/ (HTML + crops side by side)
         if path in ("/map_package/network_map.html", "/maps/network_map.html"):
-            self._serve_file(MAP_HTML, "text/html; charset=utf-8")
+            self._serve_file(st["map_html"], "text/html; charset=utf-8")
             return
 
         if path.startswith("/map_package/"):
             rel = path[len("/map_package/") :]
-            # allow tap_crops/foo.png and equipment_crops/foo.png only
             parts = Path(rel).parts
             if (
                 len(parts) == 2
                 and parts[0] in ("tap_crops", "equipment_crops")
                 and parts[1]
                 and not parts[1].startswith(".")
+                and "/" not in parts[1]
+                and "\\" not in parts[1]
             ):
-                self._serve_file(PACKAGE_DIR / parts[0] / parts[1])
+                target = _safe_under(st["package"] / parts[0], parts[1])
+                if target is None:
+                    self._send_json(400, {"error": "Invalid crop path"})
+                    return
+                self._serve_file(target)
                 return
             if len(parts) == 1 and parts[0].endswith((".html", ".json", ".txt", ".geojson")):
-                self._serve_file(PACKAGE_DIR / parts[0])
+                target = _safe_under(st["package"], parts[0])
+                if target is None:
+                    self._send_json(400, {"error": "Invalid path"})
+                    return
+                self._serve_file(target)
                 return
             self._send_json(404, {"error": "Not found in map_package", "path": path})
             return
 
         # Legacy absolute crop URLs (older maps)
         for prefix, folder in (
-            ("/tap_crops/", PACKAGE_DIR / "tap_crops"),
-            ("/equipment_crops/", PACKAGE_DIR / "equipment_crops"),
+            ("/tap_crops/", st["package"] / "tap_crops"),
+            ("/equipment_crops/", st["package"] / "equipment_crops"),
         ):
             if path.startswith(prefix):
                 name = path[len(prefix) :]
                 if not name or "/" in name or "\\" in name or name.startswith("."):
                     self._send_json(400, {"error": "Invalid filename"})
                     return
-                target = folder / name
+                target = _safe_under(folder, name)
+                if target is None:
+                    self._send_json(400, {"error": "Invalid filename"})
+                    return
                 if not target.exists():
-                    target = (BASE / prefix.strip("/") / name)
+                    alt = _safe_under(BASE / prefix.strip("/"), name)
+                    target = alt if alt and alt.exists() else target
                 self._serve_file(target)
                 return
 
@@ -361,6 +414,7 @@ class CalibrateHandler(BaseHTTPRequestHandler):
         if parsed.path != "/api/points":
             self._send_json(404, {"error": "Not found"})
             return
+        st = _state()
         try:
             payload = self._read_json()
             points = payload.get("points", payload if isinstance(payload, list) else [])
@@ -370,11 +424,11 @@ class CalibrateHandler(BaseHTTPRequestHandler):
             for i, p in enumerate(points):
                 if not str(p.get("name", "")).strip():
                     p["name"] = f"Point {i + 1}"
-            save_control_points(points, CONTROL_JSON)
+            save_control_points(points, st["control"])
             acc = _validate_points(points) if len(points) >= 3 else None
             if acc and acc.get("ok"):
-                ACCURACY_JSON.parent.mkdir(parents=True, exist_ok=True)
-                ACCURACY_JSON.write_text(json.dumps(acc, indent=2) + "\n")
+                st["accuracy"].parent.mkdir(parents=True, exist_ok=True)
+                st["accuracy"].write_text(json.dumps(acc, indent=2) + "\n")
             self._send_json(200, {"ok": True, "points": _points_as_api(), "accuracy": acc})
         except Exception as exc:
             self._send_json(400, {"ok": False, "error": str(exc)})
@@ -384,8 +438,8 @@ class CalibrateHandler(BaseHTTPRequestHandler):
         path = parsed.path
         try:
             payload = self._read_json()
-        except json.JSONDecodeError as exc:
-            self._send_json(400, {"ok": False, "error": f"Invalid JSON: {exc}"})
+        except (json.JSONDecodeError, ValueError) as exc:
+            self._send_json(400, {"ok": False, "error": f"Invalid request: {exc}"})
             return
 
         points = payload.get("points")
@@ -407,12 +461,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="PDF ↔ map calibration web UI")
     parser.add_argument("--host", default=HOST)
     parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--pdf", type=Path, default=None, help="Source PDF path")
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
-    if not PDF_PATH.exists():
-        print(f"ERROR: PDF not found: {PDF_PATH}", file=sys.stderr)
-        print("Update PDF_PATH in label_utils.py", file=sys.stderr)
+    get_paths.cache_clear()
+    if args.pdf:
+        get_paths(args.pdf)
+    st = _state()
+
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print(
+            "WARNING: Binding outside localhost exposes an unauthenticated write API. "
+            "Prefer --host 127.0.0.1.",
+            file=sys.stderr,
+        )
+
+    if not st["pdf"].exists():
+        print(f"ERROR: PDF not found: {st['pdf']}", file=sys.stderr)
+        print("Pass --pdf, set HH_PDF_PATH, or put the file in data/pdfs/.", file=sys.stderr)
         return 1
 
     if not WEB_DIR.exists():
@@ -431,7 +498,7 @@ def main() -> int:
     server = ThreadingHTTPServer((args.host, args.port), CalibrateHandler)
     url = f"http://{args.host}:{args.port}/"
     print(f"Calibration UI → {url}", flush=True)
-    print(f"PDF: {PDF_PATH}", flush=True)
+    print(f"PDF: {st['pdf']}", flush=True)
     print("Press Ctrl+C to stop.", flush=True)
     if not args.no_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()

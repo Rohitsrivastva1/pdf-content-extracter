@@ -29,10 +29,13 @@ from georeference import (
     validate_transform,
 )
 
+from shared.paths import get_paths
+
 BASE = Path(__file__).resolve().parent
-PDF_PATH = Path("/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf")
-CONTROL_JSON = BASE / "control_points.json"
-ACCURACY_JSON = BASE / "output" / "georef_accuracy.json"
+_paths = get_paths()
+PDF_PATH = _paths.pdf
+CONTROL_JSON = _paths.control_points
+ACCURACY_JSON = _paths.output / "georef_accuracy.json"
 
 # Main map area on page 1 (exclude title block / legend margins)
 MAP_BBOX = (120, 120, 2150, 1320)
@@ -44,11 +47,11 @@ STREET_SUFFIX = re.compile(
 
 SKIP_PATTERNS = re.compile(
     r"(^\d+\s*-?\s*WAY$|DISTANCE|SYMBOL|LEGEND|PLAN VIEW|SCALE|"
-    r"ROGERS|COPYRIGHT|HORIZONTAL|VERTICAL|^[0-9]+$|MHZ|ES PAD)",
+    r"COPYRIGHT|HORIZONTAL|VERTICAL|^[0-9]+$|MHZ|ES PAD)",
     re.I,
 )
 
-GEocode_SUFFIX = "Scarborough, Toronto, Ontario, Canada"
+GEOCODE_SUFFIX = "Scarborough, Toronto, Ontario, Canada"
 
 # Major roads on this drawing — spread across the map (PDF positions from text)
 PREFERRED_STREETS = [
@@ -186,7 +189,7 @@ def select_spread(candidates: list[dict], count: int) -> list[dict]:
 def geocode_street(name: str, geolocator) -> tuple[float, float] | None:
     """Geocode street name; try full address then street only."""
     queries = [
-        f"{name}, {GEocode_SUFFIX}",
+        f"{name}, {GEOCODE_SUFFIX}",
         f"{name}, Toronto, Ontario, Canada",
     ]
     for query in queries:
@@ -207,53 +210,55 @@ def build_points(
     dry_run: bool = False,
     curated: bool = False,
 ) -> list[dict]:
-    doc = fitz.open(PDF_PATH)
-    page = doc[page_num - 1]
+    with fitz.open(PDF_PATH) as doc:
+        page = doc[page_num - 1]
 
-    if curated:
-        from configs.curated_anchors import CURATED_ANCHORS
+        if curated:
+            from configs.curated_anchors import CURATED_ANCHORS
 
-        spread = [
-            {
-                "name": a["name"],
-                "pdf_x": a["pdf_x"],
-                "pdf_y": a["pdf_y"],
-                "page": page_num,
-            }
-            for a in CURATED_ANCHORS
-        ]
-        raw, unique = [], []
-    else:
-        raw = extract_street_labels(page, page_num)
-        unique = dedupe_by_street(raw)
-        spread = find_preferred_anchors(page, page_num)
-        if len(spread) < 4:
-            spread = select_spread(unique, count)
+            spread = [
+                {
+                    "name": a["name"],
+                    "pdf_x": a["pdf_x"],
+                    "pdf_y": a["pdf_y"],
+                    "page": page_num,
+                }
+                for a in CURATED_ANCHORS
+            ]
+            raw, unique = [], []
+        else:
+            raw = extract_street_labels(page, page_num)
+            unique = dedupe_by_street(raw)
+            spread = find_preferred_anchors(page, page_num)
+            if len(spread) < 4:
+                spread = select_spread(unique, count)
 
-    print(f"\nPage {page_num}: {len(raw) if raw else len(spread)} street labels in map area")
-    print(f"  Unique streets: {len(unique) if unique else len(spread)}")
-    print(f"  Selected anchors: {len(spread)}\n")
+        print(f"\nPage {page_num}: {len(raw) if raw else len(spread)} street labels in map area")
+        print(f"  Unique streets: {len(unique) if unique else len(spread)}")
+        print(f"  Selected anchors: {len(spread)}\n")
 
-    if dry_run:
-        print(f"{'PDF x':>8} {'PDF y':>8}  Street")
-        print("-" * 50)
-        for s in spread:
-            print(f"{s['pdf_x']:8.1f} {s['pdf_y']:8.1f}  {s['name']}")
-        doc.close()
-        return []
+        if dry_run:
+            print(f"{'PDF x':>8} {'PDF y':>8}  Street")
+            print("-" * 50)
+            for s in spread:
+                print(f"{s['pdf_x']:8.1f} {s['pdf_y']:8.1f}  {s['name']}")
+            return []
+
+        # Snapshot spread before closing PDF
+        selected = list(spread)
 
     ctx = ssl.create_default_context(cafile=certifi.where())
     geolocator = Nominatim(user_agent="hh-telecom-gis-control-points-v1", ssl_context=ctx)
 
     control_points = []
-    for s in spread:
+    for s in selected:
         print(f"  Geocoding: {s['name'][:40]}")
         result = geocode_street(s["name"], geolocator)
         if not result:
             print(f"    ✗ failed — skipped")
             continue
         lat, lon = result
-        query = f"{s['name']}, {GEocode_SUFFIX}"
+        query = f"{s['name']}, {GEOCODE_SUFFIX}"
         control_points.append({
             "name": s["name"],
             "pdf": {"x": s["pdf_x"], "y": s["pdf_y"]},
@@ -264,7 +269,6 @@ def build_points(
         })
         print(f"    ✓ PDF ({s['pdf_x']}, {s['pdf_y']}) → {lat:.6f}, {lon:.6f}")
 
-    doc.close()
     return control_points
 
 
@@ -275,10 +279,19 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Show candidates, no geocode")
     parser.add_argument("--curated", action="store_true", help="Use curated major-road anchors")
     parser.add_argument("--warn-m", type=float, default=5.0, help="Warning threshold metres")
+    parser.add_argument("--pdf", type=Path, default=None, help="Source PDF")
     args = parser.parse_args()
+
+    get_paths.cache_clear()
+    global PDF_PATH, CONTROL_JSON, ACCURACY_JSON
+    paths = get_paths(args.pdf)
+    PDF_PATH = paths.pdf
+    CONTROL_JSON = paths.control_points
+    ACCURACY_JSON = paths.output / "georef_accuracy.json"
 
     if not PDF_PATH.exists():
         print(f"PDF not found: {PDF_PATH}")
+        print("Pass --pdf, set HH_PDF_PATH, or put the file in data/pdfs/.")
         return 1
 
     points = build_points(

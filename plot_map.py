@@ -38,13 +38,16 @@ from georeference import (
     validate_transform,
 )
 
+from shared.paths import get_paths
+
 BASE = Path(__file__).resolve().parent
-PDF_PATH = Path("/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf")
-REPORT_JSON = BASE / "equipment_report.json"
-CONTROL_JSON = BASE / "control_points.json"
-CONFIG_YAML = BASE / "configs" / "map_config.yaml"
-SRC_TAP_CROPS = BASE / "tap_crops"
-SRC_EQUIPMENT_CROPS = BASE / "equipment_crops"
+_paths = get_paths()
+PDF_PATH = _paths.pdf
+REPORT_JSON = _paths.report
+CONTROL_JSON = _paths.control_points
+CONFIG_YAML = _paths.config_yaml
+SRC_TAP_CROPS = _paths.tap_crops
+SRC_EQUIPMENT_CROPS = _paths.equipment_crops
 
 DEFAULT_ANCHORS = [
     ("Sandown Lane, Scarborough, Toronto, Ontario, Canada", 722, 234),
@@ -124,6 +127,8 @@ def equipment_layer_name(item: dict) -> str:
         return subtype
     if eq == "FIBRE SPLICE" and subtype:
         return f"SPLICE · {subtype}"
+    if eq == "SPLITTER" and subtype:
+        return f"{subtype} SPLITTER"
     return subtype or eq
 
 
@@ -626,10 +631,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Plot georeferenced telecom equipment")
     parser.add_argument("--geocode", action="store_true", help="Refresh control points")
     parser.add_argument("--page", type=int, default=None, help="Filter by PDF page")
+    parser.add_argument("--pdf", type=Path, default=None, help="Source PDF for cable lines")
     parser.add_argument("--no-lines", action="store_true", help="Skip cable extraction")
     parser.add_argument("--no-enrich", action="store_true", help="Skip re-enriching report")
     parser.add_argument("--no-zip", action="store_true", help="Skip writing map_package.zip")
     args = parser.parse_args()
+
+    get_paths.cache_clear()
+    paths = get_paths(args.pdf)
+    global PDF_PATH, REPORT_JSON, CONTROL_JSON, SRC_TAP_CROPS, SRC_EQUIPMENT_CROPS
+    PDF_PATH = paths.pdf
+    REPORT_JSON = paths.report
+    CONTROL_JSON = paths.control_points
+    SRC_TAP_CROPS = paths.tap_crops
+    SRC_EQUIPMENT_CROPS = paths.equipment_crops
 
     config = load_map_config()
     cfg_map = config.get("map", {})
@@ -669,10 +684,14 @@ def main() -> int:
     line_features = []
     if not args.no_lines and PDF_PATH.exists():
         print("Extracting cable lines from PDF...")
-        doc = fitz.open(PDF_PATH)
-        line_features = extract_trunk_lines(doc[0], tform, config)
-        doc.close()
-        print(f"  {len(line_features)} segments")
+        with fitz.open(PDF_PATH) as doc:
+            n_pages = len(doc)
+            for page_num in range(n_pages):
+                page_lines = extract_trunk_lines(doc[page_num], tform, config)
+                for feat in page_lines:
+                    feat.setdefault("properties", {})["page"] = page_num + 1
+                line_features.extend(page_lines)
+        print(f"  {len(line_features)} segments across {n_pages} page(s)")
 
     package_dir = BASE / cfg_map.get("package_dir", "map_package")
     package_dir.mkdir(parents=True, exist_ok=True)

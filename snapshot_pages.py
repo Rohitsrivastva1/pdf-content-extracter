@@ -16,9 +16,11 @@ from pathlib import Path
 
 import fitz
 
-from label_utils import PDF_PATH
+from shared.paths import get_paths
 
-OUT_DIR = Path(__file__).resolve().parent / "page_overviews"
+_paths = get_paths()
+PDF_PATH = _paths.pdf
+OUT_DIR = _paths.page_overviews
 DEFAULT_ZOOM = 3.0  # 216 DPI — sharper than mark_page's PAGE_ZOOM=2
 
 

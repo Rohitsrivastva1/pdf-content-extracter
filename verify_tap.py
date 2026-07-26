@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """
 Tap Verifier — renders a crop around a SPIGOT TAP symbol.
 
@@ -13,17 +14,21 @@ Usage:
     python3 verify_tap.py sandown      → crop Sandown Ln area (user example)
     python3 verify_tap.py all            → save clean crops for every tap
     python3 verify_tap.py all --annotate → save annotated review crops
+    python3 verify_tap.py --pdf /path/to/drawing.pdf 14
 """
 
-import sys
-import fitz
-import json
-import math
-import os
+from __future__ import annotations
 
-PDF_PATH = "/Users/rohitsrivastava/Downloads/T19C991A02_CS123878 (1).pdf"
-JSON_PATH = "/Users/rohitsrivastava/Desktop/hh/equipment_report.json"
-OUT_DIR = "/Users/rohitsrivastava/Desktop/hh/tap_crops"
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import fitz
+
+from shared.paths import get_paths
+from shared.text_spans import find_label_center, get_spans
+
 ZOOM = 8.0
 CROP_PAD = 70
 
@@ -32,65 +37,8 @@ ORANGE = (0.95, 0.55, 0.05)
 GREEN = (0.05, 0.75, 0.15)
 BLUE = (0.10, 0.35, 0.95)
 
-os.makedirs(OUT_DIR, exist_ok=True)
 
-with open(JSON_PATH) as f:
-    report = json.load(f)
-
-taps = report["taps"]
-
-
-def get_spans(page):
-    spans = []
-    for block in page.get_text("dict")["blocks"]:
-        if block["type"] != 0:
-            continue
-        for line in block["lines"]:
-            for span in line["spans"]:
-                t = span["text"].strip()
-                if t:
-                    b = span["bbox"]
-                    spans.append({
-                        "text": t, "bbox": b, "size": span["size"],
-                        "x": (b[0] + b[2]) / 2, "y": (b[1] + b[3]) / 2,
-                    })
-    return spans
-
-
-def find_label_center(spans, label, near_x, near_y, radius=80):
-    """Find spigot label position nearest to tap."""
-    targets = []
-    for slash in spans:
-        if slash["text"] != "/":
-            continue
-        for above in spans:
-            if not above["text"].isdigit():
-                continue
-            if abs(above["x"] - slash["x"]) > 5:
-                continue
-            gap = slash["y"] - above["y"]
-            if gap < 0 or gap > 12:
-                continue
-            for below in spans:
-                if not below["text"].isdigit():
-                    continue
-                if abs(below["x"] - slash["x"]) > 5:
-                    continue
-                gap2 = below["y"] - slash["y"]
-                if gap2 < 0 or gap2 > 12:
-                    continue
-                raw = f"{above['text']}/{below['text']}"
-                if raw == label or (label == "8/8" and raw == "7/8"):
-                    d = math.hypot(slash["x"] - near_x, slash["y"] - near_y)
-                    if d < radius:
-                        targets.append((slash["x"], slash["y"], d))
-    if not targets:
-        return None
-    targets.sort(key=lambda x: x[2])
-    return targets[0][0], targets[0][1]
-
-
-def draw_terminator(shape, tap):
+def draw_terminator(shape, tap: dict) -> None:
     term = tap.get("terminator") or {}
     if not tap.get("terminator_found") or not term:
         return
@@ -104,7 +52,7 @@ def draw_terminator(shape, tap):
     shape.finish(color=BLUE, width=0.7)
 
 
-def annotate_and_crop(page, tap, spans, out_path, draw_marks=False):
+def annotate_and_crop(page, tap: dict, spans: list[dict], out_path: Path, draw_marks: bool = False) -> Path:
     """Crop around tap. draw_marks=True adds review marks for human inspection."""
     cx, cy = tap["x"], tap["y"]
 
@@ -118,8 +66,6 @@ def annotate_and_crop(page, tap, spans, out_path, draw_marks=False):
         if tap.get("spigot_label"):
             lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy)
             if not lbl_pos:
-                # label coords sometimes stored via pairing distance only —
-                # fall back to nearest rebuilt slash for that label text
                 lbl_pos = find_label_center(spans, tap["spigot_label"], cx, cy, radius=50)
         if lbl_pos:
             shape.draw_circle(lbl_pos, 7)
@@ -128,7 +74,6 @@ def annotate_and_crop(page, tap, spans, out_path, draw_marks=False):
         draw_terminator(shape, tap)
         shape.commit()
 
-    # Expand crop if terminator sits near the pad edge
     pad = CROP_PAD
     term = tap.get("terminator") or {}
     if tap.get("terminator_found") and term:
@@ -138,13 +83,14 @@ def annotate_and_crop(page, tap, spans, out_path, draw_marks=False):
     rect &= page.rect
     mat = fitz.Matrix(ZOOM, ZOOM)
     pix = page.get_pixmap(matrix=mat, clip=rect, colorspace=fitz.csRGB)
-    pix.save(out_path)
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    pix.save(str(out_path))
     return out_path
 
 
-def save_sandown_overview():
+def save_sandown_overview(doc, taps: list[dict], out_dir: Path) -> None:
     """Save wide crop of Sandown Ln area with all taps marked."""
-    doc = fitz.open(PDF_PATH)
     page = doc[0]
     spans = get_spans(page)
 
@@ -169,8 +115,8 @@ def save_sandown_overview():
 
     rect = fitz.Rect(560, 140, 820, 530)
     mat = fitz.Matrix(3.0, 3.0)
-    out = os.path.join(OUT_DIR, "sandown_area.png")
-    page.get_pixmap(matrix=mat, clip=rect, colorspace=fitz.csRGB).save(out)
+    out = out_dir / "sandown_area.png"
+    page.get_pixmap(matrix=mat, clip=rect, colorspace=fitz.csRGB).save(str(out))
     print(f"Sandown overview → {out}")
     print(f"  Taps marked: {len(sandown_taps)}")
     for t in sorted(sandown_taps, key=lambda x: x["y"]):
@@ -178,52 +124,90 @@ def save_sandown_overview():
         print(f"    value={t['value']}  {t['type']}  label={t.get('spigot_label')}  term={term}")
 
 
-args = [a for a in sys.argv[1:] if a != "--annotate"]
-draw_marks = "--annotate" in sys.argv[1:]
-arg = args[0] if args else "14"
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify tap crops from equipment_report.json")
+    parser.add_argument(
+        "target",
+        nargs="?",
+        default="14",
+        help="tap value, 'all', or 'sandown'",
+    )
+    parser.add_argument("--annotate", action="store_true", help="Draw review marks on crops")
+    parser.add_argument("--pdf", type=Path, default=None)
+    parser.add_argument("--report", type=Path, default=None)
+    parser.add_argument("--out-dir", type=Path, default=None)
+    args = parser.parse_args(argv)
 
-if arg == "sandown":
-    save_sandown_overview()
-    sys.exit(0)
+    get_paths.cache_clear()
+    paths = get_paths(args.pdf)
+    pdf_path = paths.pdf
+    report_path = args.report or paths.report
+    out_dir = args.out_dir or paths.tap_crops
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-if arg == "all":
-    tap_list = taps
-else:
-    val = int(arg)
-    tap_list = [t for t in taps if t["value"] == val]
-    if not tap_list:
-        print(f"No tap with value {val} found.")
-        sys.exit(1)
+    if not report_path.exists():
+        print(f"ERROR: Report not found: {report_path}", file=sys.stderr)
+        print("Run extract_equipment.py first.", file=sys.stderr)
+        return 1
+    if not pdf_path.exists():
+        print(f"ERROR: PDF not found: {pdf_path}", file=sys.stderr)
+        return 1
 
-doc = fitz.open(PDF_PATH)
+    with report_path.open() as f:
+        report = json.load(f)
+    taps = report.get("taps") or []
 
-for tap in tap_list:
-    page_num = tap.get("page", 1) - 1
-    fresh = fitz.open(PDF_PATH)
-    page = fresh[page_num]
-    spans = get_spans(page)
+    if args.target == "sandown":
+        with fitz.open(pdf_path) as doc:
+            save_sandown_overview(doc, taps, out_dir)
+        return 0
 
-    fname = f"tap_value_{tap['value']:02d}_p{tap['page']}_{round(tap['x'])}_{round(tap['y'])}.png"
-    out_path = os.path.join(OUT_DIR, fname)
-    annotate_and_crop(page, tap, spans, out_path, draw_marks=draw_marks)
-    fresh.close()
-
-    term = "Y" if tap.get("terminator_found") else "N"
-    print(f"\n{'=' * 55}")
-    print(f"  Tap VALUE : {tap['value']}")
-    print(f"  Type      : {tap['type']}")
-    print(f"  Label     : {tap.get('spigot_label')}")
-    print(f"  Source    : {tap.get('type_source')}")
-    print(f"  Terminator: {term}")
-    print(f"  Page      : {tap.get('page', 1)}")
-    print(f"  Position  : ({tap['x']}, {tap['y']})")
-    print(f"  Saved     : {out_path}")
-    print(f"{'=' * 55}")
-    if draw_marks:
-        print("  RED/ORANGE = tap value")
-        print("  GREEN      = spigot n/n label")
-        print("  BLUE T     = terminator zigzag")
+    if args.target == "all":
+        tap_list = taps
     else:
-        print("  Clean crop (no overlay)")
+        try:
+            val = int(args.target)
+        except ValueError:
+            print(f"Unknown target: {args.target}", file=sys.stderr)
+            return 1
+        tap_list = [t for t in taps if t["value"] == val]
+        if not tap_list:
+            print(f"No tap with value {val} found.")
+            return 1
 
-print(f"\nAll images in: {OUT_DIR}")
+    with fitz.open(pdf_path) as doc:
+        for tap in tap_list:
+            page_num = tap.get("page", 1) - 1
+            page = doc[page_num]
+            spans = get_spans(page)
+            fname = (
+                f"tap_value_{tap['value']:02d}_p{tap['page']}_"
+                f"{round(tap['x'])}_{round(tap['y'])}.png"
+            )
+            out_path = out_dir / fname
+            annotate_and_crop(page, tap, spans, out_path, draw_marks=args.annotate)
+
+            term = "Y" if tap.get("terminator_found") else "N"
+            print(f"\n{'=' * 55}")
+            print(f"  Tap VALUE : {tap['value']}")
+            print(f"  Type      : {tap['type']}")
+            print(f"  Label     : {tap.get('spigot_label')}")
+            print(f"  Source    : {tap.get('type_source')}")
+            print(f"  Terminator: {term}")
+            print(f"  Page      : {tap.get('page', 1)}")
+            print(f"  Position  : ({tap['x']}, {tap['y']})")
+            print(f"  Saved     : {out_path}")
+            print(f"{'=' * 55}")
+            if args.annotate:
+                print("  RED/ORANGE = tap value")
+                print("  GREEN      = spigot n/n label")
+                print("  BLUE T     = terminator zigzag")
+            else:
+                print("  Clean crop (no overlay)")
+
+    print(f"\nAll images in: {out_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
