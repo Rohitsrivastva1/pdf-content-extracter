@@ -19,15 +19,11 @@ import html
 import json
 import math
 import shutil
-import ssl
-import time
 from pathlib import Path
 
-import certifi
 import fitz
 import folium
 import yaml
-from geopy.geocoders import Nominatim
 
 from georeference import (
     compute_affine_transform,
@@ -37,8 +33,10 @@ from georeference import (
     save_control_points,
     validate_transform,
 )
-
+from shared.env import load_dotenv, get_google_maps_api_key
+from shared.geocode import geocode_address, geocode_provider_label
 from shared.paths import get_paths
+from plot_google_map import build_google_maps_html
 
 BASE = Path(__file__).resolve().parent
 _paths = get_paths()
@@ -66,28 +64,27 @@ def load_map_config() -> dict:
 
 
 def geocode_anchors() -> list[dict]:
-    ctx = ssl.create_default_context(cafile=certifi.where())
-    geolocator = Nominatim(user_agent="hh-telecom-gis-v2", ssl_context=ctx)
     points = []
     for query, pdf_x, pdf_y in DEFAULT_ANCHORS:
-        time.sleep(1.1)
-        loc = geolocator.geocode(query)
-        if not loc:
+        result = geocode_address([query])
+        if not result:
             print(f"  Geocode failed: {query}")
             continue
+        lat, lon, matched, provider = result
         points.append({
             "name": query.split(",")[0],
             "pdf": {"x": pdf_x, "y": pdf_y},
-            "gps": {"lat": loc.latitude, "lng": loc.longitude},
-            "query": query,
+            "gps": {"lat": lat, "lng": lon},
+            "query": matched,
+            "source": f"plot_map_{provider}",
         })
-        print(f"  {query[:42]:42} → {loc.latitude:.6f}, {loc.longitude:.6f}")
+        print(f"  {query[:42]:42} → {lat:.6f}, {lon:.6f}")
     return points
 
 
 def refresh_control_points(geocode: bool) -> list[dict]:
     if geocode or not CONTROL_JSON.exists():
-        print("Geocoding control points (Nominatim)...")
+        print(f"Geocoding control points ({geocode_provider_label()})...")
         points = geocode_anchors()
         save_control_points(points, CONTROL_JSON)
         print(f"Saved → {CONTROL_JSON}")
@@ -609,10 +606,11 @@ def write_share_readme(package_dir: Path) -> None:
         "Network map package\n"
         "===================\n"
         "1. Keep this folder together (do not move network_map.html alone).\n"
-        "2. Open network_map.html in a browser.\n"
+        "2. Open network_map.html in a browser (uses Google Maps JavaScript API).\n"
         "3. Crop images load from tap_crops/ and equipment_crops/ beside the HTML.\n"
-        "4. To share: zip this whole folder (or use map_package.zip from the project).\n"
-        "   Basemap tiles still need internet.\n",
+        "4. Enable Maps JavaScript API on the key baked into the HTML at build time.\n"
+        "5. To share: zip this whole folder (or use map_package.zip).\n"
+        "   Basemap tiles need internet.\n",
         encoding="utf-8",
     )
 
@@ -628,6 +626,7 @@ def make_package_zip(package_dir: Path, zip_path: Path) -> Path:
 
 
 def main() -> int:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Plot georeferenced telecom equipment")
     parser.add_argument("--geocode", action="store_true", help="Refresh control points")
     parser.add_argument("--page", type=int, default=None, help="Filter by PDF page")
@@ -635,6 +634,11 @@ def main() -> int:
     parser.add_argument("--no-lines", action="store_true", help="Skip cable extraction")
     parser.add_argument("--no-enrich", action="store_true", help="Skip re-enriching report")
     parser.add_argument("--no-zip", action="store_true", help="Skip writing map_package.zip")
+    parser.add_argument(
+        "--folium",
+        action="store_true",
+        help="Use Folium HTML instead of official Google Maps JavaScript API",
+    )
     args = parser.parse_args()
 
     get_paths.cache_clear()
@@ -710,8 +714,34 @@ def main() -> int:
     out_html = BASE / cfg_map.get("output_html", "map_package/network_map.html")
     out_html.parent.mkdir(parents=True, exist_ok=True)
 
-    m = build_map(portable_equipment, control, accuracy, line_features, config)
-    m.save(str(out_html))
+    if args.folium:
+        m = build_map(portable_equipment, control, accuracy, line_features, config)
+        m.save(str(out_html))
+        print("Map engine: Folium")
+    else:
+        api_key = get_google_maps_api_key()
+        if not api_key:
+            print("GOOGLE_MAPS_API_KEY missing — falling back to Folium.")
+            m = build_map(portable_equipment, control, accuracy, line_features, config)
+            m.save(str(out_html))
+        else:
+            lats = [e["geo"]["lat"] for e in portable_equipment if e.get("geo")]
+            lons = [e["geo"]["lng"] for e in portable_equipment if e.get("geo")]
+            center = (
+                {"lat": sum(lats) / len(lats), "lng": sum(lons) / len(lons)}
+                if lats
+                else None
+            )
+            html_doc = build_google_maps_html(
+                portable_equipment,
+                control,
+                accuracy,
+                api_key=api_key,
+                center=center,
+                zoom=int(cfg_map.get("default_center_zoom", 16)),
+            )
+            out_html.write_text(html_doc, encoding="utf-8")
+            print("Map engine: Google Maps JavaScript API")
 
     acc_path = BASE / cfg_map.get("accuracy_report", "map_package/georef_accuracy.json")
     acc_path.parent.mkdir(parents=True, exist_ok=True)

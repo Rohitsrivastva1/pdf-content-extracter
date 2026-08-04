@@ -1,170 +1,134 @@
 [
   {
-    "name": "Margate Cres \u00d7 Cliffside Dr",
+    "name": "2201 Kingston Rd",
     "pdf": {
-      "x": 1420.0,
-      "y": 470.0
+      "x": 819.1,
+      "y": 557.2
     },
     "gps": {
-      "lat": 43.703775,
-      "lng": -79.250197
+      "lat": 43.7031374,
+      "lng": -79.2528358
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "2201 Kingston Rd, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Margate Cres cul-de-sac tip",
+    "name": "2223 Kingston Rd",
     "pdf": {
-      "x": 1404.0,
-      "y": 655.0
+      "x": 980.7,
+      "y": 276.6
     },
     "gps": {
-      "lat": 43.703242,
-      "lng": -79.250361
+      "lat": 43.7041654,
+      "lng": -79.2522202
     },
-    "query": "OSM Margate Crescent south tip"
+    "query": "2223 Kingston Rd, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Kingston Rd \u00d7 Cliffside Dr",
+    "name": "2217 Kingston Rd",
     "pdf": {
-      "x": 885.0,
-      "y": 430.0
+      "x": 908.9,
+      "y": 473.9
     },
     "gps": {
-      "lat": 43.703942,
-      "lng": -79.252669
+      "lat": 43.7037197,
+      "lng": -79.2525933
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "2217 Kingston Rd, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Claremore Ave \u00d7 Cliffside Dr",
+    "name": "23 Cliffside Dr",
     "pdf": {
-      "x": 850.0,
-      "y": 415.0
+      "x": 1709.6,
+      "y": 704.5
     },
     "gps": {
-      "lat": 43.703984,
-      "lng": -79.25284
+      "lat": 43.7026809,
+      "lng": -79.248558
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "23 Cliffside Dr, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Kingston Rd \u00d7 Highview Ave",
+    "name": "17 Cliffside Dr",
     "pdf": {
-      "x": 695.0,
-      "y": 650.0
+      "x": 1571.3,
+      "y": 835.5
     },
     "gps": {
-      "lat": 43.703208,
-      "lng": -79.253378
+      "lat": 43.7022267,
+      "lng": -79.2493808
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "17 Cliffside Dr, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Claremore Ave \u00d7 Sandown Lane",
+    "name": "34 Cliffside Dr",
     "pdf": {
-      "x": 725.0,
-      "y": 365.0
+      "x": 1285.5,
+      "y": 425.4
     },
     "gps": {
-      "lat": 43.704156,
-      "lng": -79.253421
+      "lat": 43.70343,
+      "lng": -79.2499091
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "34 Cliffside Dr, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Highview Ave \u00d7 Sandown Lane",
+    "name": "22 East Haven Dr",
     "pdf": {
-      "x": 500.0,
-      "y": 740.0
+      "x": 1125.9,
+      "y": 156.2
     },
     "gps": {
-      "lat": 43.702885,
-      "lng": -79.254196
+      "lat": 43.7046729,
+      "lng": -79.2516979
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "22 East Haven Dr, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Aylesford Dr \u00d7 Cliffside Dr",
+    "name": "38 Margate Cres",
     "pdf": {
-      "x": 1315.0,
-      "y": 955.0
+      "x": 1372.3,
+      "y": 562.8
     },
     "gps": {
-      "lat": 43.702206,
-      "lng": -79.250536
+      "lat": 43.703191,
+      "lng": -79.250068
     },
-    "query": "OSM intersection + visual PDF"
+    "query": "38 Margate Cres, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Point 9",
+    "name": "36 Margate Cres",
     "pdf": {
-      "x": 1340.0,
-      "y": 420.9609375
+      "x": 1467.0,
+      "y": 587.5
     },
     "gps": {
-      "lat": 43.7038417966405,
-      "lng": -79.25062090158464
+      "lat": 43.7034946,
+      "lng": -79.2500706
     },
-    "query": "manual_ui"
+    "query": "36 Margate Cres, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Point 10",
+    "name": "51 Sandown Lane",
     "pdf": {
-      "x": 1377.5,
-      "y": 647.9609375
+      "x": 660.3,
+      "y": 187.4
     },
     "gps": {
-      "lat": 43.70323303395867,
-      "lng": -79.25040364265443
+      "lat": 43.7047356,
+      "lng": -79.2532014
     },
-    "query": "manual_ui"
+    "query": "51 Sandown Lane, Scarborough, Toronto, Ontario, Canada"
   },
   {
-    "name": "Point 11",
+    "name": "12 Margate Cres",
     "pdf": {
-      "x": 1432.0,
-      "y": 651.9609375
+      "x": 1283.2,
+      "y": 651.5
     },
     "gps": {
-      "lat": 43.70323691144756,
-      "lng": -79.25031512975693
+      "lat": 43.7032339,
+      "lng": -79.2507842
     },
-    "query": "manual_ui"
-  },
-  {
-    "name": "Point 12",
-    "pdf": {
-      "x": 861.5384989915505,
-      "y": 433.78607655000064
-    },
-    "gps": {
-      "lat": 43.70381747859601,
-      "lng": -79.25297856330873
-    },
-    "query": "manual_ui"
-  },
-  {
-    "name": "Point 13",
-    "pdf": {
-      "x": 621.0,
-      "y": 470.92187500000006
-    },
-    "gps": {
-      "lat": 43.70385925805812,
-      "lng": -79.25387978553773
-    },
-    "query": "manual_ui"
-  },
-  {
-    "name": "Point 14",
-    "pdf": {
-      "x": 653.0,
-      "y": 379.921875
-    },
-    "gps": {
-      "lat": 43.70408608836589,
-      "lng": -79.25378054380418
-    },
-    "query": "manual_ui"
+    "query": "12 Margate Cres, Scarborough, Toronto, Ontario, Canada"
   }
 ]

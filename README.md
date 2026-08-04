@@ -47,6 +47,19 @@ python3 calibrate_ui.py --pdf data/pdfs/drawing.pdf
 
 Output: `map_package/network_map.html` (and `map_package.zip`).
 
+## Angular + FastAPI Google Map
+
+Live map UI that loads lat/lng JSON from FastAPI (and can POST custom points):
+
+```bash
+pip install -r api/requirements.txt
+uvicorn api.main:app --reload --port 8000   # http://127.0.0.1:8000/docs
+
+cd web && npm install && npm start          # http://localhost:4200
+```
+
+See `web/README.md`. Set `GOOGLE_MAPS_API_KEY` in `.env` (enable **Maps JavaScript API**).
+
 ## Layout
 
 | Path | Role |

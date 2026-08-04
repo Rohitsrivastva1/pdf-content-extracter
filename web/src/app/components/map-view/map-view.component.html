@@ -1,0 +1,169 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>HH Network Map</h1>
+        <p>North-up Google Map · equipment from FastAPI</p>
+      </div>
+    </div>
+    <div class="top-stats">
+      <div class="stat">
+        <span class="stat-value">{{ filteredEquipment().length }}</span>
+        <span class="stat-label">Equipment</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">{{ withImages() }}</span>
+        <span class="stat-label">With image</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value">N↑</span>
+        <span class="stat-label">Heading locked</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel">
+      @if (loading()) {
+        <p class="status">Loading map &amp; points…</p>
+      }
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <section class="block">
+        <h2>Layers</h2>
+        <label class="check">
+          <input type="checkbox" [ngModel]="showEquipment()" (ngModelChange)="showEquipment.set($event)" />
+          <span>Equipment (API)</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="showControl()" (ngModelChange)="showControl.set($event)" />
+          <span>Control points</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="showClient()" (ngModelChange)="showClient.set($event)" />
+          <span>Client JSON</span>
+        </label>
+      </section>
+
+      <section class="block">
+        <h2>Equipment type</h2>
+        <select
+          class="select"
+          [ngModel]="equipmentFilter()"
+          (ngModelChange)="equipmentFilter.set($event)"
+        >
+          @for (t of equipmentTypes(); track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+        <button type="button" class="btn" (click)="refreshFromApi()">Refresh from API</button>
+      </section>
+
+      <section class="block legend">
+        <h2>Legend</h2>
+        <ul>
+          <li><i style="background:#1d4ed8"></i> Spigot tap</li>
+          <li><i style="background:#15803d"></i> Fibre splice</li>
+          <li><i style="background:#a16207"></i> Mid-span tap</li>
+          <li><i style="background:#7e22ce"></i> Directional coupler</li>
+          <li><i style="background:#b91c1c"></i> Splitter</li>
+        </ul>
+      </section>
+
+      @if (selected(); as s) {
+        <section class="block detail">
+          <div class="detail-head">
+            <h2>Selected</h2>
+            <button type="button" class="linkish" (click)="clearSelection()">Clear</button>
+          </div>
+          @if (s.imageUrl) {
+            <a class="crop-frame" [href]="s.imageUrl" target="_blank" rel="noopener">
+              <img [src]="s.imageUrl" [alt]="s.title || s.id" />
+            </a>
+          } @else {
+            <div class="crop-empty">No crop image for this point</div>
+          }
+          <h3>{{ s.title || s.id }}</h3>
+          <dl class="meta">
+            <div><dt>Coords</dt><dd>{{ s.lat | number:'1.5-5' }}, {{ s.lng | number:'1.5-5' }}</dd></div>
+            <div><dt>Type</dt><dd>{{ s.equipment }} {{ s.subtype || '' }}</dd></div>
+            <div><dt>Label</dt><dd>{{ s.label || '—' }}</dd></div>
+            <div><dt>Page</dt><dd>{{ s.page ?? '—' }}</dd></div>
+            <div><dt>Source</dt><dd>{{ s.source }}</dd></div>
+          </dl>
+        </section>
+      }
+
+      <section class="block">
+        <button type="button" class="btn ghost" (click)="jsonOpen.set(!jsonOpen())">
+          {{ jsonOpen() ? 'Hide' : 'Send' }} lat/lng JSON
+        </button>
+        @if (jsonOpen()) {
+          <p class="hint">POST to <code>/api/map/points</code></p>
+          <textarea rows="7" [(ngModel)]="clientJson"></textarea>
+          <button type="button" class="btn primary" (click)="sendClientJson()">Send &amp; show</button>
+        }
+      </section>
+
+      <section class="block list-block">
+        <h2>Nearby list</h2>
+        <div class="point-list">
+          @for (p of filteredEquipment().slice(0, 40); track p.id) {
+            <button type="button" class="point-row" (click)="selectPoint(p)">
+              @if (p.imageUrl) {
+                <img class="thumb" [src]="p.imageUrl" alt="" loading="lazy" />
+              } @else {
+                <span class="thumb placeholder-thumb" [style.background]="p.color || '#94a3b8'"></span>
+              }
+              <span class="point-text">
+                <strong>{{ p.label || p.title }}</strong>
+                <small>{{ p.equipment }} · p{{ p.page }}</small>
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+    </aside>
+
+    <main class="map-wrap">
+      <div class="north-badge" title="Map heading locked to north">N</div>
+      @if (mapsReady()) {
+        <google-map
+          height="100%"
+          width="100%"
+          [center]="center"
+          [zoom]="zoom"
+          [options]="mapOptions"
+          (mapInitialized)="onMapReady($event)"
+        >
+          @for (p of allVisible(); track p.id) {
+            <map-marker
+              #marker="mapMarker"
+              [position]="{ lat: p.lat, lng: p.lng }"
+              [options]="markerOptions(p)"
+              (mapClick)="onMarkerClick(p, info, marker)"
+            />
+          }
+          <map-info-window #info="mapInfoWindow">
+            @if (selected(); as s) {
+              <div class="info">
+                @if (s.imageUrl) {
+                  <img class="info-img" [src]="s.imageUrl" [alt]="s.title || ''" />
+                }
+                <strong>{{ s.title || s.id }}</strong>
+                <div class="info-coords">{{ s.lat | number:'1.6-6' }}, {{ s.lng | number:'1.6-6' }}</div>
+                <div>{{ s.equipment }} · {{ s.label || '' }}</div>
+              </div>
+            }
+          </map-info-window>
+        </google-map>
+      } @else if (!loading()) {
+        <div class="placeholder">Map unavailable — check API key / FastAPI.</div>
+      }
+    </main>
+  </div>
+</div>
