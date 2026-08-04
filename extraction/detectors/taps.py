@@ -46,8 +46,10 @@ def find_spigot_labels(spans):
         candidates = []
 
         # Horizontal / diagonal: 4 / 4  or  1 / 4  or  6 / 8
+        # Require two distinct digit spans — the same glyph overlapping "/"
+        # must not self-pair into a phantom n/n (e.g. real 2/4 → false 2/2).
         for left in spans:
-            if not _is_spigot_digit_span(left):
+            if not _is_spigot_digit_span(left) or left is slash:
                 continue
             if abs(left["y"] - slash["y"]) > 6:
                 continue
@@ -55,7 +57,7 @@ def find_spigot_labels(spans):
             if gap < -8 or gap > 14:
                 continue
             for right in spans:
-                if not _is_spigot_digit_span(right):
+                if not _is_spigot_digit_span(right) or right is slash or right is left:
                     continue
                 if abs(right["y"] - slash["y"]) > 6:
                     continue
@@ -69,7 +71,7 @@ def find_spigot_labels(spans):
 
         # Vertical / steep diagonal: 4 over 4
         for above in spans:
-            if not _is_spigot_digit_span(above):
+            if not _is_spigot_digit_span(above) or above is slash:
                 continue
             if abs(above["x"] - slash["x"]) > 6:
                 continue
@@ -77,7 +79,7 @@ def find_spigot_labels(spans):
             if gap < -8 or gap > 14:
                 continue
             for below in spans:
-                if not _is_spigot_digit_span(below):
+                if not _is_spigot_digit_span(below) or below is slash or below is above:
                     continue
                 if abs(below["x"] - slash["x"]) > 6:
                     continue

@@ -150,6 +150,21 @@ def test_find_spigot_labels_partial_ports():
     assert "0/0" not in found
 
 
+def test_find_spigot_labels_rejects_self_paired_digits():
+    """A digit overlapping '/' must not invent phantom 2/2 next to real 2/4."""
+    from extraction.detectors.taps import find_spigot_labels
+
+    # Rotated/diagonal 2/4: digit boxes nearly touch the slash (gap allowance -8).
+    two = {"text": "2", "x": 10.0, "y": 10.0, "bbox": (8.0, 8.0, 12.5, 12.0), "size": 0.15}
+    slash = {"text": "/", "x": 12.0, "y": 10.5, "bbox": (11.0, 8.5, 13.0, 12.5), "size": 0.13}
+    four = {"text": "4", "x": 14.5, "y": 11.0, "bbox": (13.0, 9.0, 16.0, 13.0), "size": 0.15}
+    labels = find_spigot_labels([two, slash, four])
+    found = {l["label"] for l in labels}
+    assert "2/4" in found
+    assert "2/2" not in found
+    assert "4/4" not in found
+
+
 def test_nearest_compatible_label_backfill():
     from extraction.detectors.taps import _nearest_compatible_label
 
