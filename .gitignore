@@ -6,6 +6,7 @@
 /data/validation_crops/
 /data/pdfs/*.pdf
 !/data/pdfs/.gitkeep
+/output/
 /jobs/
 /maps/
 /network_map.html
@@ -41,4 +42,6 @@ venv/
 *.png
 *.jpg
 *.jpeg
+*.webp
+*.gif
 !calibrate_web/**
