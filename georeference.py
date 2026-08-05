@@ -200,17 +200,24 @@ def _attach_crop(
     Non-tap crops get review marks (circle + tag) when annotate=True.
     """
     from label_utils import (
-        EQUIPMENT_CROP_DIR,
         equipment_crop_name,
+        refresh_paths,
         render_annotated_equipment_crop,
         render_point_crop,
         tap_crop_name,
     )
     from shared.paths import get_paths
 
-    pdf_path = get_paths().pdf
+    get_paths.cache_clear()
+    refresh_paths()
+    paths = get_paths()
+    pdf_path = paths.pdf
+    tap_dir = paths.tap_crops
+    eq_dir = paths.equipment_crops
+    tap_dir.mkdir(parents=True, exist_ok=True)
+    eq_dir.mkdir(parents=True, exist_ok=True)
 
-    # Reuse existing tap crop when available
+    # Reuse or create tap crop when available
     if prefer_tap_crop and tap_value is not None:
         tap_name = tap_crop_name({
             "value": tap_value,
@@ -218,15 +225,22 @@ def _attach_crop(
             "x": x,
             "y": y,
         })
-        tap_path = BASE / "tap_crops" / tap_name
+        tap_path = tap_dir / tap_name
+        if not tap_path.exists():
+            import fitz
+
+            with fitz.open(pdf_path) as doc:
+                if page_obj is not None:
+                    render_point_crop(page_obj, x, y, tap_path)
+                else:
+                    render_point_crop(doc[page - 1], x, y, tap_path)
         if tap_path.exists():
             record["crop_filename"] = tap_name
-            # Portable path used inside map_package/ (plot_map copies crops there)
             record["crop_image"] = f"tap_crops/{tap_name}"
             return record
 
     name = equipment_crop_name(kind, page, x, y)
-    out_path = EQUIPMENT_CROP_DIR / name
+    out_path = eq_dir / name
     if not out_path.exists():
         if annotate and not prefer_tap_crop:
             import fitz
@@ -526,12 +540,16 @@ def cmd_enrich(args) -> int:
     enriched = enrich_equipment_report(report, tform, accuracy)
     report_path.write_text(json.dumps(enriched, indent=2) + "\n")
 
-    ACCURACY_JSON.parent.mkdir(parents=True, exist_ok=True)
-    ACCURACY_JSON.write_text(json.dumps(accuracy, indent=2) + "\n")
+    from shared.paths import get_paths
+
+    get_paths.cache_clear()
+    accuracy_path = get_paths().output / "georef_accuracy.json"
+    accuracy_path.parent.mkdir(parents=True, exist_ok=True)
+    accuracy_path.write_text(json.dumps(accuracy, indent=2) + "\n")
 
     print(f"Enriched {len(enriched['equipment'])} equipment records")
     print(f"Report   → {report_path}")
-    print(f"Accuracy → {ACCURACY_JSON}")
+    print(f"Accuracy → {accuracy_path}")
     if accuracy["warning"]:
         print(f"⚠️  {accuracy['warning_message']}")
     return 0

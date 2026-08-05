@@ -22,6 +22,7 @@ import yaml
 
 BASE = Path(__file__).resolve().parent.parent
 CONFIG_YAML = BASE / "configs" / "map_config.yaml"
+JOBS_DIR = BASE / "jobs"
 
 
 @dataclass(frozen=True)
@@ -105,10 +106,41 @@ def get_paths(pdf: str | Path | None = None) -> Paths:
         pdf=resolve_pdf_path(pdf),
         report=_path("report", "equipment_report.json", "HH_REPORT_PATH"),
         control_points=_path("control_points", "control_points.json", "HH_CONTROL_POINTS"),
-        tap_crops=_path("tap_crops", "tap_crops"),
-        equipment_crops=_path("equipment_crops", "equipment_crops"),
-        page_overviews=_path("page_overviews", "page_overviews"),
-        output=_path("output", "output"),
+        tap_crops=_path("tap_crops", "tap_crops", "HH_TAP_CROPS"),
+        equipment_crops=_path("equipment_crops", "equipment_crops", "HH_EQUIPMENT_CROPS"),
+        page_overviews=_path("page_overviews", "page_overviews", "HH_PAGE_OVERVIEWS"),
+        output=_path("output", "output", "HH_OUTPUT"),
         package_dir=(BASE / package).resolve() if not Path(package).is_absolute() else Path(package),
         config_yaml=CONFIG_YAML,
     )
+
+
+def get_job_paths(job_dir: str | Path, *, pdf_name: str = "source.pdf") -> Paths:
+    """Paths scoped to a single upload job folder (jobs/{id}/)."""
+    root = Path(job_dir).expanduser().resolve()
+    return Paths(
+        base=BASE,
+        pdf=root / pdf_name,
+        report=root / "equipment_report.json",
+        control_points=root / "control_points.json",
+        tap_crops=root / "tap_crops",
+        equipment_crops=root / "equipment_crops",
+        page_overviews=root / "page_overviews",
+        output=root / "output",
+        package_dir=root / "map_package",
+        config_yaml=CONFIG_YAML,
+    )
+
+
+def job_env(job_dir: str | Path, *, pdf_name: str = "source.pdf") -> dict[str, str]:
+    """Environment overrides so CLI scripts write only into the job folder."""
+    jp = get_job_paths(job_dir, pdf_name=pdf_name)
+    return {
+        "HH_PDF_PATH": str(jp.pdf),
+        "HH_REPORT_PATH": str(jp.report),
+        "HH_CONTROL_POINTS": str(jp.control_points),
+        "HH_TAP_CROPS": str(jp.tap_crops),
+        "HH_EQUIPMENT_CROPS": str(jp.equipment_crops),
+        "HH_PAGE_OVERVIEWS": str(jp.page_overviews),
+        "HH_OUTPUT": str(jp.output),
+    }

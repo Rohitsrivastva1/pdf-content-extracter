@@ -25,3 +25,40 @@ export interface AppConfig {
   apiBaseUrl: string;
   hasMapsKey: boolean;
 }
+
+export interface JobBranchStatus {
+  state?: string;
+  percent?: number;
+  message?: string;
+}
+
+export interface JobStatus {
+  id: string;
+  filename: string;
+  state: 'queued' | 'running' | 'completed' | 'failed' | string;
+  percent: number;
+  step?: string;
+  steps_done?: string[];
+  steps_total?: number;
+  message?: string;
+  branches?: {
+    extract?: JobBranchStatus;
+    anchors?: JobBranchStatus;
+  };
+  error?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  stats?: Record<string, number | string>;
+}
+
+export interface JobListResponse {
+  count: number;
+  jobs: JobStatus[];
+}
+
+export interface JobUploadResponse {
+  id: string;
+  state: string;
+  filename: string;
+  message?: string;
+}

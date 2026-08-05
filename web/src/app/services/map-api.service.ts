@@ -2,7 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
-import { AppConfig, MapPoint, MapPointsResponse } from '../models/map-point';
+import {
+  AppConfig,
+  JobListResponse,
+  JobStatus,
+  JobUploadResponse,
+  MapPoint,
+  MapPointsResponse,
+} from '../models/map-point';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -12,23 +19,45 @@ export class MapApiService {
   private mapsLoadPromise: Promise<void> | null = null;
 
   getConfig(): Observable<AppConfig> {
-    return this.http.get<AppConfig>(`${this.baseUrl}/api/config`);
+    return this.http.post<AppConfig>(`${this.baseUrl}/api/config`, {});
   }
 
-  getEquipmentPoints(params?: { equipment?: string; page?: number }): Observable<MapPointsResponse> {
-    const query: string[] = [];
-    if (params?.equipment) {
-      query.push(`equipment=${encodeURIComponent(params.equipment)}`);
-    }
-    if (params?.page != null) {
-      query.push(`page=${params.page}`);
-    }
-    const qs = query.length ? `?${query.join('&')}` : '';
-    return this.http.get<MapPointsResponse>(`${this.baseUrl}/api/map/points${qs}`);
+  health(): Observable<{ status: string }> {
+    return this.http.post<{ status: string }>(`${this.baseUrl}/api/health`, {});
   }
 
-  getControlPoints(): Observable<MapPointsResponse> {
-    return this.http.get<MapPointsResponse>(`${this.baseUrl}/api/map/control-points`);
+  uploadJob(file: File): Observable<JobUploadResponse> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<JobUploadResponse>(`${this.baseUrl}/api/jobs/upload`, form);
+  }
+
+  listJobs(): Observable<JobListResponse> {
+    return this.http.post<JobListResponse>(`${this.baseUrl}/api/jobs/list`, {});
+  }
+
+  jobStatus(jobId: string): Observable<JobStatus> {
+    return this.http.post<JobStatus>(`${this.baseUrl}/api/jobs/status`, { job_id: jobId });
+  }
+
+  downloadExcel(jobId: string): Observable<Blob> {
+    return this.http.post(`${this.baseUrl}/api/jobs/excel`, { job_id: jobId }, {
+      responseType: 'blob',
+    });
+  }
+
+  jobMapPoints(jobId: string, params?: { equipment?: string; page?: number }): Observable<MapPointsResponse> {
+    return this.http.post<MapPointsResponse>(`${this.baseUrl}/api/jobs/map/points`, {
+      job_id: jobId,
+      equipment: params?.equipment,
+      page: params?.page,
+    });
+  }
+
+  jobControlPoints(jobId: string): Observable<MapPointsResponse> {
+    return this.http.post<MapPointsResponse>(`${this.baseUrl}/api/jobs/map/control-points`, {
+      job_id: jobId,
+    });
   }
 
   /** Send custom lat/lng JSON; API normalizes and returns points for the map. */

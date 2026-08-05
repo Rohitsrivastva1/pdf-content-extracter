@@ -20,8 +20,70 @@
 
 .shell {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   height: 100%;
+}
+
+.job-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.job-select-wrap {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.job-select {
+  width: 100%;
+}
+
+.progress-wrap {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.progress-meta {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.progress-meta strong {
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0f6e56, #1d4ed8);
+  transition: width 0.35s ease;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
 }
 
 .topbar {

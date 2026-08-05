@@ -83,11 +83,23 @@ def geocode_anchors() -> list[dict]:
 
 
 def refresh_control_points(geocode: bool) -> list[dict]:
-    if geocode or not CONTROL_JSON.exists():
+    if geocode:
+        print(
+            "Note: --geocode uses legacy DEFAULT_ANCHORS. Prefer:\n"
+            "  python3 build_control_points.py --apartments\n"
+            "then re-run plot_map without --geocode."
+        )
         print(f"Geocoding control points ({geocode_provider_label()})...")
         points = geocode_anchors()
         save_control_points(points, CONTROL_JSON)
         print(f"Saved → {CONTROL_JSON}")
+    elif not CONTROL_JSON.exists():
+        raise FileNotFoundError(
+            f"No control points at {CONTROL_JSON}.\n"
+            "Build from apartment geocodes (no hardcoded anchors):\n"
+            "  python3 build_control_points.py --apartments\n"
+            "  python3 plot_map.py"
+        )
     return load_control_points(CONTROL_JSON)
 
 

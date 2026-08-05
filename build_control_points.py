@@ -1,14 +1,17 @@
 """
 Auto-build control_points.json from PDF labels + geocoding.
 
-Default mode: house / apartment numbers + nearest street → Google civic
-address geocode (much tighter than street-name or intersection-only).
+Preferred (no hardcoded GPS anchors — uses apartment marks you already geocoded):
+    python3 build_control_points.py --apartments
 
-Usage:
+Other modes:
     python3 build_control_points.py                    # addresses (default)
     python3 build_control_points.py --intersections    # street corners
     python3 build_control_points.py --streets          # bare street names
     python3 build_control_points.py --page 1 --dry-run
+
+Region / preferred lists live in configs/map_config.yaml → geocode:
+(or HH_GEOCODE_REGION).
 
 Set the key in .env (gitignored) or the environment:
     GOOGLE_MAPS_API_KEY=...
@@ -20,6 +23,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 import fitz
@@ -34,18 +38,53 @@ from shared.env import load_dotenv
 from shared.geocode import geocode_address, geocode_provider_label
 from shared.paths import get_paths
 
+import yaml
+
 BASE = Path(__file__).resolve().parent
 _paths = get_paths()
 PDF_PATH = _paths.pdf
 CONTROL_JSON = _paths.control_points
 ACCURACY_JSON = _paths.output / "georef_accuracy.json"
+CONFIG_YAML = BASE / "configs" / "map_config.yaml"
 
-# Main map area on page 1 (exclude title block / legend margins)
-MAP_BBOX = (120, 120, 2150, 1320)
+# Defaults — overridden by configs/map_config.yaml → geocode:
+_GEOCODE_DEFAULTS = {
+    "region_suffix": "",
+    "region_fallbacks": [],
+    "map_bbox": None,
+    "gps_bbox": None,
+    "preferred_streets": [],
+    "preferred_address_streets": [],
+    "preferred_intersections": [],
+}
 
-# Reject geocodes outside this Scarborough plan envelope (Birchcliffe–Cliffside)
-GPS_BBOX = (43.7010, 43.7075, -79.2555, -79.2470)  # south, north, west, east
 
+def load_geocode_config() -> dict:
+    """Load region/street bias from YAML (drawing-specific, not hardcoded)."""
+    cfg = dict(_GEOCODE_DEFAULTS)
+    if CONFIG_YAML.exists():
+        with CONFIG_YAML.open() as f:
+            raw = yaml.safe_load(f) or {}
+        section = dict(raw.get("geocode") or {})
+        cfg.update({k: section[k] for k in cfg if k in section})
+    # Env overrides for quick region swaps without editing YAML
+    import os
+
+    if os.environ.get("HH_GEOCODE_REGION"):
+        cfg["region_suffix"] = os.environ["HH_GEOCODE_REGION"].strip()
+    return cfg
+
+
+GEO = load_geocode_config()
+
+# Active map bbox (PDF units). Full-page fallback when config leaves it null.
+MAP_BBOX = tuple(GEO["map_bbox"]) if GEO.get("map_bbox") else (0, 0, 10000, 10000)
+GPS_BBOX = tuple(GEO["gps_bbox"]) if GEO.get("gps_bbox") else None
+GEOCODE_SUFFIX = (GEO.get("region_suffix") or "").strip()
+REGION_FALLBACKS = list(GEO.get("region_fallbacks") or [])
+PREFERRED_STREETS = list(GEO.get("preferred_streets") or [])
+PREFERRED_ADDRESS_STREETS = list(GEO.get("preferred_address_streets") or [])
+PREFERRED_INTERSECTIONS = list(GEO.get("preferred_intersections") or [])
 
 STREET_SUFFIX = re.compile(
     r"\b(RD|ROAD|AVE|AVENUE|LN|LANE|DR|DRIVE|ST|STREET|CRES|CRESCENT|BLVD|WAY|CS)\b",
@@ -64,41 +103,6 @@ EMBEDDED_ADDR = re.compile(
     r"([A-Za-z][A-Za-z0-9'.\-]*(?:\s+[A-Za-z][A-Za-z0-9'.\-]*){0,4}\s+"
     r"(?:RD|ROAD|AVE|AVENUE|LN|LANE|DR|DRIVE|ST|STREET|CRES|CRESCENT|BLVD|WAY))\b",
     re.I,
-)
-
-GEOCODE_SUFFIX = "Scarborough, Toronto, Ontario, Canada"
-
-PREFERRED_STREETS = [
-    "Sandown Lane",
-    "Kingston Rd",
-    "Cliffside Dr",
-    "Danforth Ave",
-    "Aylesford Dr",
-    "Highview Ave",
-    "Pinegrove Ave",
-    "Kingston Rd",
-]
-
-PREFERRED_INTERSECTIONS = [
-    {"streets": ("Kingston Rd", "Cliffside Dr"), "pdf_x": 885.0, "pdf_y": 430.0},
-    {"streets": ("Kingston Rd", "Highview Ave"), "pdf_x": 695.0, "pdf_y": 650.0},
-    {"streets": ("Claremore Ave", "Sandown Lane"), "pdf_x": 725.0, "pdf_y": 365.0},
-    {"streets": ("Margate Cres", "Cliffside Dr"), "pdf_x": 1420.0, "pdf_y": 470.0},
-    {"streets": ("Cliffside Dr", "Aylesford Dr"), "pdf_x": 1180.0, "pdf_y": 700.0},
-    {"streets": ("Danforth Ave", "Highview Ave"), "pdf_x": 520.0, "pdf_y": 900.0},
-]
-
-# Prefer addresses on these streets for well-spread anchors
-# (Highview omitted — Google often geocodes the wrong Highview corridor)
-PREFERRED_ADDRESS_STREETS = (
-    "Cliffside Dr",
-    "Margate Cres",
-    "Kingston Rd",
-    "Sandown Lane",
-    "Claremore Ave",
-    "Aylesford Dr",
-    "East Haven Dr",
-    "Danforth Ave",
 )
 
 
@@ -169,7 +173,11 @@ def dedupe_by_street(labels: list[dict]) -> list[dict]:
 
 
 def find_preferred_anchors(page, page_num: int) -> list[dict]:
+    """Pick street labels for --streets mode. Uses PDF streets; optional YAML bias."""
     all_labels = dedupe_by_street(extract_street_labels(page, page_num))
+    if not PREFERRED_STREETS:
+        return select_spread(all_labels, min(8, len(all_labels)))
+
     by_key = {lbl["name"].upper(): lbl for lbl in all_labels}
     selected = []
     used_positions = []
@@ -216,36 +224,64 @@ def select_spread(candidates: list[dict], count: int) -> list[dict]:
 
 
 def find_intersection_anchors(page, page_num: int) -> list[dict]:
-    _ = (page, page_num)
+    """
+    Intersection anchors for --intersections mode.
+    Uses YAML seeds when provided; otherwise pairs nearby PDF street labels.
+    """
+    if PREFERRED_INTERSECTIONS:
+        anchors = []
+        for item in PREFERRED_INTERSECTIONS:
+            streets = item.get("streets") or ()
+            if len(streets) < 2:
+                continue
+            a, b = streets[0], streets[1]
+            anchors.append({
+                "name": f"{a} × {b}",
+                "streets": (a, b),
+                "pdf_x": float(item.get("pdf_x", 0)),
+                "pdf_y": float(item.get("pdf_y", 0)),
+                "page": page_num,
+            })
+        return anchors
+
+    # Auto: pair distinct streets whose labels are close on the PDF
+    labels = dedupe_by_street(extract_street_labels(page, page_num))
+    pairs = []
+    for i, a in enumerate(labels):
+        for b in labels[i + 1 :]:
+            d = math.hypot(a["pdf_x"] - b["pdf_x"], a["pdf_y"] - b["pdf_y"])
+            if 40 <= d <= 350:
+                pairs.append((d, a, b))
+    pairs.sort(key=lambda t: t[0])
     anchors = []
-    for item in PREFERRED_INTERSECTIONS:
-        a, b = item["streets"]
+    used = set()
+    for _d, a, b in pairs:
+        key = tuple(sorted([a["name"].upper(), b["name"].upper()]))
+        if key in used:
+            continue
+        used.add(key)
         anchors.append({
-            "name": f"{a} × {b}",
-            "streets": (a, b),
-            "pdf_x": item["pdf_x"],
-            "pdf_y": item["pdf_y"],
+            "name": f"{a['name']} × {b['name']}",
+            "streets": (a["name"], b["name"]),
+            "pdf_x": round((a["pdf_x"] + b["pdf_x"]) / 2, 1),
+            "pdf_y": round((a["pdf_y"] + b["pdf_y"]) / 2, 1),
             "page": page_num,
         })
+        if len(anchors) >= 8:
+            break
     return anchors
 
 
 def _plausible_house_number(num: int, street: str) -> bool:
-    """Filter tap/legend digits from real civic numbers for this neighbourhood."""
-    s = street.upper()
-    if "HIGHVIEW" in s:
-        # Google often resolves Highview Ave to the wrong corridor — skip for now
-        return False
-    if "KINGSTON" in s:
-        return 2000 <= num <= 2600
-    if "DANFORTH" in s:
-        return (1 <= num <= 400) or (2000 <= num <= 3600)
-    # Typical residential lots on this sheet
-    return 10 <= num <= 300
+    """Generic civic-number filter (not city-specific)."""
+    _ = street
+    # Skip tiny legend/tap digits; keep normal house / building numbers
+    return 1 <= num <= 99999 and num >= 10
 
 
-def extract_embedded_addresses(page, page_num: int, bbox=MAP_BBOX) -> list[dict]:
+def extract_embedded_addresses(page, page_num: int, bbox=None) -> list[dict]:
     """Parse full '2223 KINGSTON RD' style labels from PDF text."""
+    bbox = bbox or MAP_BBOX
     x0, y0, x1, y1 = bbox
     found = []
     for block in page.get_text("dict")["blocks"]:
@@ -261,10 +297,6 @@ def extract_embedded_addresses(page, page_num: int, bbox=MAP_BBOX) -> list[dict]
                 num = int(m.group(1))
                 street = _clean_street_name(m.group(2))
                 if not _plausible_house_number(num, street):
-                    continue
-                # Work-order "2201 Kingston Rd" also appears far south of Kingston —
-                # keep only labels near the Kingston corridor on this sheet.
-                if "KINGSTON" in street.upper() and not (250 <= cy <= 560):
                     continue
                 found.append({
                     "name": f"{num} {street}",
@@ -365,15 +397,19 @@ def find_address_anchors(page, page_num: int, count: int = 12) -> list[dict]:
     if not pool:
         return []
 
-    # Score: preferred street + closer to street label + spatial spread later
+    # Score: optional preferred streets from config, else spatial/embedded only
     preferred_u = [s.upper() for s in PREFERRED_ADDRESS_STREETS]
 
     def score(a: dict) -> float:
         street_bonus = 0.0
-        for i, pref in enumerate(preferred_u):
-            if pref in a["street"].upper():
-                street_bonus = 1000 - i * 40
-                break
+        if preferred_u:
+            for i, pref in enumerate(preferred_u):
+                if pref in a["street"].upper():
+                    street_bonus = 1000 - i * 40
+                    break
+        else:
+            # No bias list — prefer embedded full addresses + closer street pairing
+            street_bonus = 0.0
         kind_bonus = 200 if a.get("kind") == "embedded" else 0
         return street_bonus + kind_bonus - float(a.get("dist") or 0)
 
@@ -405,17 +441,34 @@ def find_address_anchors(page, page_num: int, count: int = 12) -> list[dict]:
 
 
 def _gps_in_bbox(lat: float, lon: float) -> bool:
+    if not GPS_BBOX:
+        return True
     south, north, west, east = GPS_BBOX
     return south <= lat <= north and west <= lon <= east
 
 
+def _geocode_queries(local: str) -> list[str]:
+    """Build region-aware queries from config (works for any city)."""
+    queries: list[str] = []
+    if GEOCODE_SUFFIX:
+        queries.append(f"{local}, {GEOCODE_SUFFIX}")
+    for fb in REGION_FALLBACKS:
+        fb = (fb or "").strip()
+        if fb:
+            queries.append(f"{local}, {fb}")
+    queries.append(local)
+    # de-dupe preserve order
+    seen = set()
+    out = []
+    for q in queries:
+        if q not in seen:
+            seen.add(q)
+            out.append(q)
+    return out
+
+
 def geocode_civic(house: int, street: str) -> tuple[float, float, str, str] | None:
-    queries = [
-        f"{house} {street}, {GEOCODE_SUFFIX}",
-        f"{house} {street}, Scarborough, ON, Canada",
-        f"{house} {street}, Toronto, Ontario, Canada",
-    ]
-    result = geocode_address(queries)
+    result = geocode_address(_geocode_queries(f"{house} {street}"))
     if not result:
         return None
     lat, lon, query, provider = result
@@ -426,20 +479,91 @@ def geocode_civic(house: int, street: str) -> tuple[float, float, str, str] | No
 
 
 def geocode_intersection(street_a: str, street_b: str) -> tuple[float, float, str, str] | None:
-    queries = [
-        f"{street_a} & {street_b}, {GEOCODE_SUFFIX}",
-        f"{street_a} and {street_b}, {GEOCODE_SUFFIX}",
-        f"{street_a} & {street_b}, Toronto, Ontario, Canada",
-    ]
+    queries = _geocode_queries(f"{street_a} & {street_b}")
+    for q in _geocode_queries(f"{street_a} and {street_b}"):
+        if q not in queries:
+            queries.append(q)
     return geocode_address(queries)
 
 
 def geocode_street(name: str) -> tuple[float, float, str, str] | None:
-    queries = [
-        f"{name}, {GEOCODE_SUFFIX}",
-        f"{name}, Toronto, Ontario, Canada",
+    return geocode_address(_geocode_queries(name))
+
+
+def build_points_from_apartments(
+    apartments_json: Path,
+    *,
+    prefer_in_bbox: bool = True,
+    max_error_m: float = 80.0,
+    max_points: int = 0,
+) -> list[dict]:
+    """
+    Build control points from geocoded apartment marks (no hardcoded anchors).
+
+    Expects output from geocode_apartments.py:
+      output/apartment_geocode/apartment_geocode.json
+    """
+    if not apartments_json.exists():
+        raise FileNotFoundError(
+            f"Apartment geocode file not found: {apartments_json}\n"
+            "Run: python3 mark_apartments.py --page 1\n"
+            " then: python3 geocode_apartments.py --fallback-google"
+        )
+
+    data = json.loads(apartments_json.read_text(encoding="utf-8"))
+    rows = data.get("results") or []
+    ok = [
+        r for r in rows
+        if r.get("status") == "OK"
+        and r.get("lat") is not None
+        and r.get("lon") is not None
+        and r.get("pdf_x") is not None
+        and r.get("pdf_y") is not None
     ]
-    return geocode_address(queries)
+    if prefer_in_bbox:
+        in_box = [r for r in ok if (r.get("in_plan_bbox") or "").upper() == "Y"]
+        if len(in_box) >= 6:
+            print(f"  Preferring {len(in_box)} apartments inside plan GPS bbox "
+                  f"(of {len(ok)} OK)")
+            ok = in_box
+        else:
+            print(f"  Using all {len(ok)} OK apartments "
+                  f"(only {len(in_box)} inside plan bbox)")
+
+    # Optional spatial subsample for very large sets
+    if max_points and max_points > 0 and len(ok) > max_points:
+        ok = select_spread(
+            [
+                {
+                    "name": f"{r['number']} {r.get('street') or ''}".strip(),
+                    "pdf_x": float(r["pdf_x"]),
+                    "pdf_y": float(r["pdf_y"]),
+                    "_row": r,
+                }
+                for r in ok
+            ],
+            max_points,
+        )
+        ok = [s["_row"] for s in ok]
+        print(f"  Spatially subsampled to {len(ok)} anchors")
+
+    points = []
+    for r in ok:
+        name = f"{r['number']} {r.get('street') or ''}".strip()
+        points.append({
+            "name": name,
+            "pdf": {"x": float(r["pdf_x"]), "y": float(r["pdf_y"])},
+            "gps": {"lat": float(r["lat"]), "lng": float(r["lon"])},
+            "query": r.get("query_used") or r.get("apartment") or name,
+            "page": r.get("page"),
+            "source": f"apartment_{r.get('provider') or 'geocode'}",
+            "kind": "apartment",
+        })
+
+    print(f"  Loaded {len(points)} apartment control-point candidates")
+    if len(points) >= 4:
+        points = _drop_residual_outliers(points, max_error_m=max_error_m)
+    return points
 
 
 def build_points(
@@ -592,40 +716,86 @@ def main() -> int:
         action="store_true",
         help="Geocode bare street names (least accurate)",
     )
+    parser.add_argument(
+        "--apartments",
+        action="store_true",
+        help="Use geocoded apartment marks as control points (no hardcoded anchors)",
+    )
+    parser.add_argument(
+        "--apartments-json",
+        type=Path,
+        default=None,
+        help="Path to apartment_geocode.json (default: output/apartment_geocode/...)",
+    )
+    parser.add_argument(
+        "--max-error-m",
+        type=float,
+        default=80.0,
+        help="Drop apartment anchors with residual above this (default 80)",
+    )
     parser.add_argument("--warn-m", type=float, default=5.0, help="Warning threshold metres")
     parser.add_argument("--pdf", type=Path, default=None, help="Source PDF")
     args = parser.parse_args()
 
     get_paths.cache_clear()
     global PDF_PATH, CONTROL_JSON, ACCURACY_JSON
+    global GEO, MAP_BBOX, GPS_BBOX, GEOCODE_SUFFIX, REGION_FALLBACKS
+    global PREFERRED_STREETS, PREFERRED_ADDRESS_STREETS, PREFERRED_INTERSECTIONS
     paths = get_paths(args.pdf)
     PDF_PATH = paths.pdf
     CONTROL_JSON = paths.control_points
     ACCURACY_JSON = paths.output / "georef_accuracy.json"
 
-    if not PDF_PATH.exists():
+    # Reload geocode config in case YAML / env changed
+    GEO = load_geocode_config()
+    MAP_BBOX = tuple(GEO["map_bbox"]) if GEO.get("map_bbox") else (0, 0, 10000, 10000)
+    GPS_BBOX = tuple(GEO["gps_bbox"]) if GEO.get("gps_bbox") else None
+    GEOCODE_SUFFIX = (GEO.get("region_suffix") or "").strip()
+    REGION_FALLBACKS = list(GEO.get("region_fallbacks") or [])
+    PREFERRED_STREETS = list(GEO.get("preferred_streets") or [])
+    PREFERRED_ADDRESS_STREETS = list(GEO.get("preferred_address_streets") or [])
+    PREFERRED_INTERSECTIONS = list(GEO.get("preferred_intersections") or [])
+
+    if not GEOCODE_SUFFIX:
+        print("Warning: geocode.region_suffix is empty — set it in configs/map_config.yaml")
+        print('  or: export HH_GEOCODE_REGION="City, State/Province, Country"')
+    else:
+        print(f"Region: {GEOCODE_SUFFIX}")
+
+    if not PDF_PATH.exists() and not args.apartments:
         print(f"PDF not found: {PDF_PATH}")
         print("Pass --pdf, set HH_PDF_PATH, or put the file in data/pdfs/.")
         return 1
 
-    if args.curated:
-        mode = "curated"
-    elif args.streets:
-        mode = "streets"
-    elif args.intersections:
-        mode = "intersections"
+    if args.apartments:
+        apt_path = args.apartments_json or (paths.output / "apartment_geocode" / "apartment_geocode.json")
+        print(f"Building control points from apartments → {apt_path}")
+        points = build_points_from_apartments(
+            apt_path,
+            prefer_in_bbox=True,
+            max_error_m=args.max_error_m,
+            # With --apartments, default is ALL points; --count N to subsample.
+            max_points=args.count if "--count" in sys.argv else 0,
+        )
     else:
-        mode = "addresses"
+        if args.curated:
+            mode = "curated"
+        elif args.streets:
+            mode = "streets"
+        elif args.intersections:
+            mode = "intersections"
+        else:
+            mode = "addresses"
 
-    points = build_points(
-        page_num=args.page,
-        count=args.count,
-        dry_run=args.dry_run,
-        curated=args.curated,
-        mode=mode,
-    )
-    if args.dry_run:
-        return 0
+        points = build_points(
+            page_num=args.page,
+            count=args.count,
+            dry_run=args.dry_run,
+            curated=args.curated,
+            mode=mode,
+        )
+        if args.dry_run:
+            return 0
 
     if len(points) < 3:
         print(f"\nOnly {len(points)} points geocoded — need at least 3.")

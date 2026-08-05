@@ -1,9 +1,9 @@
 """
-FastAPI backend — serve georeferenced equipment as map points JSON.
+FastAPI backend — POST-only job APIs + Google Maps config.
 
 Run:
     pip install -r api/requirements.txt
-    uvicorn api.main:app --reload --port 8000
+    uvicorn api.main:app --reload --port 8000 --reload-dir api
 
 Env (repo root .env):
     GOOGLE_MAPS_API_KEY=...
@@ -15,26 +15,34 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from api.jobs import (
+    JOBS_DIR,
+    create_job,
+    excel_path,
+    ensure_jobs_root,
+    list_jobs,
+    read_status,
+    validate_job_id,
+)
+from api.pipeline_worker import enqueue_job
 from shared.env import get_google_maps_api_key, load_dotenv
-from shared.paths import get_paths
+from shared.paths import get_job_paths
 
 load_dotenv()
 
 BASE = Path(__file__).resolve().parent.parent
-paths = get_paths()
-# Absolute base for image URLs when clients are not using the Angular proxy.
-# Empty string keeps paths relative (/media/...) so ng serve proxy works.
 API_PUBLIC_BASE = ""
 
 app = FastAPI(
     title="HH Telecom Map API",
-    description="Serves PDF→GPS equipment points for the Angular Google Maps client.",
-    version="1.0.0",
+    description="PDF job processing + map points (POST-only /api).",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -48,30 +56,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Crop images from the extraction pipeline
-if paths.tap_crops.is_dir():
-    app.mount(
-        "/media/tap_crops",
-        StaticFiles(directory=str(paths.tap_crops)),
-        name="tap_crops",
-    )
-if paths.equipment_crops.is_dir():
-    app.mount(
-        "/media/equipment_crops",
-        StaticFiles(directory=str(paths.equipment_crops)),
-        name="equipment_crops",
-    )
-# Packaged map crops (optional)
-pkg_tap = paths.package_dir / "tap_crops"
-pkg_eq = paths.package_dir / "equipment_crops"
-if pkg_tap.is_dir() and not paths.tap_crops.is_dir():
-    app.mount("/media/tap_crops", StaticFiles(directory=str(pkg_tap)), name="pkg_tap_crops")
-if pkg_eq.is_dir() and not paths.equipment_crops.is_dir():
-    app.mount(
-        "/media/equipment_crops",
-        StaticFiles(directory=str(pkg_eq)),
-        name="pkg_equipment_crops",
-    )
+ensure_jobs_root()
+app.mount(
+    "/media/jobs",
+    StaticFiles(directory=str(JOBS_DIR)),
+    name="job_media",
+)
+
+
+class JobIdBody(BaseModel):
+    job_id: str
+
+
+class MapPointsFilter(BaseModel):
+    job_id: str
+    equipment: str | None = None
+    page: int | None = None
 
 
 class MapPoint(BaseModel):
@@ -91,8 +91,6 @@ class MapPoint(BaseModel):
 
 
 class MapPointsPayload(BaseModel):
-    """Client can POST custom points to validate / echo for map display."""
-
     points: list[MapPoint] = Field(default_factory=list)
 
 
@@ -112,50 +110,39 @@ EQUIPMENT_COLORS = {
 }
 
 
-def _media_url(mount: str, name: str) -> str:
-    path = f"/media/{mount}/{name}"
+def _media_job_url(job_id: str, mount: str, name: str) -> str:
+    path = f"/media/jobs/{job_id}/{mount}/{name}"
     return f"{API_PUBLIC_BASE}{path}" if API_PUBLIC_BASE else path
 
 
-def _crop_to_url(crop_image: str | None, crop_filename: str | None) -> str | None:
-    """Build public URL for a crop under /media/..."""
+def _crop_to_url(job_id: str, item: dict[str, Any]) -> str | None:
+    jp = get_job_paths(JOBS_DIR / job_id)
+    crop_image = item.get("crop_image")
+    crop_filename = item.get("crop_filename")
     rel = crop_image or (f"tap_crops/{crop_filename}" if crop_filename else None)
     if not rel:
+        # try convention from enrich
         return None
     rel = rel.replace("\\", "/").lstrip("/")
-    # Only allow known crop roots
     if rel.startswith("tap_crops/"):
         name = rel.split("/", 1)[1]
-        path = paths.tap_crops / name
-        if path.is_file() or (paths.package_dir / "tap_crops" / name).is_file():
-            return _media_url("tap_crops", name)
+        if (jp.tap_crops / name).is_file():
+            return _media_job_url(job_id, "tap_crops", name)
     if rel.startswith("equipment_crops/"):
         name = rel.split("/", 1)[1]
-        path = paths.equipment_crops / name
-        if path.is_file() or (paths.package_dir / "equipment_crops" / name).is_file():
-            return _media_url("equipment_crops", name)
-    # Fallback: try filename in tap_crops then equipment_crops
+        if (jp.equipment_crops / name).is_file():
+            return _media_job_url(job_id, "equipment_crops", name)
     if crop_filename:
         for folder, mount in (
-            (paths.tap_crops, "tap_crops"),
-            (paths.equipment_crops, "equipment_crops"),
+            (jp.tap_crops, "tap_crops"),
+            (jp.equipment_crops, "equipment_crops"),
         ):
             if (folder / crop_filename).is_file():
-                return _media_url(mount, crop_filename)
+                return _media_job_url(job_id, mount, crop_filename)
     return None
 
 
-def _load_equipment_report() -> dict[str, Any]:
-    report_path = paths.report
-    if not report_path.exists():
-        raise HTTPException(
-            status_code=404,
-            detail=f"equipment_report.json not found at {report_path}. Run the pipeline first.",
-        )
-    return json.loads(report_path.read_text(encoding="utf-8"))
-
-
-def _equipment_to_point(item: dict[str, Any]) -> MapPoint | None:
+def _equipment_to_point(job_id: str, item: dict[str, Any]) -> MapPoint | None:
     geo = item.get("geo") or {}
     lat, lng = geo.get("lat"), geo.get("lng")
     if lat is None or lng is None:
@@ -167,7 +154,6 @@ def _equipment_to_point(item: dict[str, Any]) -> MapPoint | None:
     if item.get("value") is not None:
         title = f"{title} ({item['value']})"
     crop_filename = item.get("crop_filename")
-    image_url = _crop_to_url(item.get("crop_image"), crop_filename)
     return MapPoint(
         id=str(item.get("id") or f"{eq}_{lat}_{lng}"),
         lat=float(lat),
@@ -180,7 +166,7 @@ def _equipment_to_point(item: dict[str, Any]) -> MapPoint | None:
         value=item.get("value"),
         color=EQUIPMENT_COLORS.get(eq, "#374151"),
         source="fastapi",
-        imageUrl=image_url,
+        imageUrl=_crop_to_url(job_id, item),
         cropFilename=crop_filename,
     )
 
@@ -194,14 +180,28 @@ def _center_of(points: list[MapPoint]) -> dict[str, float] | None:
     }
 
 
-@app.get("/api/health")
+def _require_job(job_id: str) -> str:
+    try:
+        job_id = validate_job_id(job_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        read_status(job_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return job_id
+
+
+# ── POST-only API ──────────────────────────────────────────────
+
+
+@app.post("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/config")
+@app.post("/api/config")
 def config() -> dict[str, Any]:
-    """Frontend reads Maps JS key from here so rollout only changes .env."""
     key = get_google_maps_api_key()
     return {
         "googleMapsApiKey": key or "",
@@ -210,22 +210,81 @@ def config() -> dict[str, Any]:
     }
 
 
-@app.get("/api/map/points", response_model=MapPointsResponse)
-def get_map_points(equipment: str | None = None, page: int | None = None) -> MapPointsResponse:
-    """
-    Return georeferenced equipment from the FastAPI/pipeline report.
+@app.post("/api/jobs/upload")
+async def jobs_upload(file: UploadFile = File(...)) -> dict[str, Any]:
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Upload a .pdf file")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Empty file")
+    status = create_job(file.filename, data)
+    enqueue_job(status["id"])
+    return {
+        "id": status["id"],
+        "state": status["state"],
+        "filename": status["filename"],
+        "message": status.get("message"),
+    }
 
-    Optional filters: ?equipment=SPIGOT%20TAP&page=1
-    """
-    report = _load_equipment_report()
+
+@app.post("/api/jobs/list")
+def jobs_list(_body: dict[str, Any] | None = None) -> dict[str, Any]:
+    rows = list_jobs()
+    return {"count": len(rows), "jobs": rows}
+
+
+@app.post("/api/jobs/status")
+def jobs_status(body: JobIdBody) -> dict[str, Any]:
+    job_id = _require_job(body.job_id)
+    return read_status(job_id)
+
+
+@app.post("/api/jobs/detail")
+def jobs_detail(body: JobIdBody) -> dict[str, Any]:
+    return jobs_status(body)
+
+
+@app.post("/api/jobs/excel")
+def jobs_excel(body: JobIdBody) -> FileResponse:
+    job_id = _require_job(body.job_id)
+    st = read_status(job_id)
+    if st.get("state") != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Job not completed (state={st.get('state')})",
+        )
+    path = excel_path(job_id)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Excel not found for this job")
+    fname = f"{Path(st.get('filename') or 'job').stem}_equipment.xlsx"
+    return FileResponse(
+        path,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        filename=fname,
+    )
+
+
+@app.post("/api/jobs/map/points", response_model=MapPointsResponse)
+def jobs_map_points(body: MapPointsFilter) -> MapPointsResponse:
+    job_id = _require_job(body.job_id)
+    st = read_status(job_id)
+    if st.get("state") != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Job not completed (state={st.get('state')})",
+        )
+    jp = get_job_paths(JOBS_DIR / job_id)
+    if not jp.report.is_file():
+        raise HTTPException(status_code=404, detail="equipment_report.json missing")
+    report = json.loads(jp.report.read_text(encoding="utf-8"))
     items = report.get("equipment") or []
     points: list[MapPoint] = []
     for item in items:
-        if equipment and item.get("equipment") != equipment:
+        if body.equipment and item.get("equipment") != body.equipment:
             continue
-        if page is not None and item.get("page") != page:
+        if body.page is not None and item.get("page") != body.page:
             continue
-        pt = _equipment_to_point(item)
+        pt = _equipment_to_point(job_id, item)
         if pt:
             points.append(pt)
     return MapPointsResponse(
@@ -235,45 +294,13 @@ def get_map_points(equipment: str | None = None, page: int | None = None) -> Map
     )
 
 
-@app.post("/api/map/points", response_model=MapPointsResponse)
-def post_map_points(payload: MapPointsPayload) -> MapPointsResponse:
-    """
-    Accept client JSON [{lat, lng, ...}] and echo normalized points for the map.
-    Useful for overlaying extra markers sent from the Angular app.
-    """
-    points: list[MapPoint] = []
-    for i, p in enumerate(payload.points):
-        points.append(
-            MapPoint(
-                id=p.id or f"client_{i}",
-                lat=p.lat,
-                lng=p.lng,
-                title=p.title or p.label or p.id or f"Point {i + 1}",
-                equipment=p.equipment,
-                subtype=p.subtype,
-                label=p.label,
-                page=p.page,
-                value=p.value,
-                color=p.color or "#ea580c",
-                source="client",
-                imageUrl=p.imageUrl,
-                cropFilename=p.cropFilename,
-            )
-        )
-    return MapPointsResponse(
-        count=len(points),
-        center=_center_of(points),
-        points=points,
-    )
-
-
-@app.get("/api/map/control-points", response_model=MapPointsResponse)
-def get_control_points() -> MapPointsResponse:
-    """Control-point anchors used for PDF↔GPS transform."""
-    cp_path = paths.control_points
-    if not cp_path.exists():
+@app.post("/api/jobs/map/control-points", response_model=MapPointsResponse)
+def jobs_map_control_points(body: JobIdBody) -> MapPointsResponse:
+    job_id = _require_job(body.job_id)
+    jp = get_job_paths(JOBS_DIR / job_id)
+    if not jp.control_points.is_file():
         raise HTTPException(status_code=404, detail="control_points.json not found")
-    raw = json.loads(cp_path.read_text(encoding="utf-8"))
+    raw = json.loads(jp.control_points.read_text(encoding="utf-8"))
     points: list[MapPoint] = []
     for i, p in enumerate(raw):
         gps = p.get("gps") or {}
@@ -292,6 +319,35 @@ def get_control_points() -> MapPointsResponse:
                 label=p.get("query"),
                 color="#111827",
                 source="control_points",
+            )
+        )
+    return MapPointsResponse(
+        count=len(points),
+        center=_center_of(points),
+        points=points,
+    )
+
+
+@app.post("/api/map/points", response_model=MapPointsResponse)
+def post_client_map_points(payload: MapPointsPayload) -> MapPointsResponse:
+    """Echo client-supplied markers (overlay)."""
+    points: list[MapPoint] = []
+    for i, p in enumerate(payload.points):
+        points.append(
+            MapPoint(
+                id=p.id or f"client_{i}",
+                lat=p.lat,
+                lng=p.lng,
+                title=p.title or p.label or p.id or f"Point {i + 1}",
+                equipment=p.equipment,
+                subtype=p.subtype,
+                label=p.label,
+                page=p.page,
+                value=p.value,
+                color=p.color or "#ea580c",
+                source="client",
+                imageUrl=p.imageUrl,
+                cropFilename=p.cropFilename,
             )
         )
     return MapPointsResponse(

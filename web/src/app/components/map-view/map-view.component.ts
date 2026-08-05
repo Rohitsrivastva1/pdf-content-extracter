@@ -1,5 +1,7 @@
 import {
   Component,
+  ElementRef,
+  OnDestroy,
   OnInit,
   inject,
   signal,
@@ -11,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { GoogleMap, MapMarker, MapInfoWindow } from '@angular/google-maps';
 import { firstValueFrom } from 'rxjs';
 import { MapApiService } from '../../services/map-api.service';
-import { MapPoint } from '../../models/map-point';
+import { JobStatus, MapPoint } from '../../models/map-point';
 
 @Component({
   selector: 'app-map-view',
@@ -20,10 +22,12 @@ import { MapPoint } from '../../models/map-point';
   templateUrl: './map-view.component.html',
   styleUrl: './map-view.component.css',
 })
-export class MapViewComponent implements OnInit {
+export class MapViewComponent implements OnInit, OnDestroy {
   private readonly api = inject(MapApiService);
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   @ViewChild(GoogleMap) googleMap?: GoogleMap;
+  @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -38,9 +42,35 @@ export class MapViewComponent implements OnInit {
   readonly equipmentFilter = signal<string>('ALL');
   readonly jsonOpen = signal(false);
 
+  readonly jobs = signal<JobStatus[]>([]);
+  readonly selectedJobId = signal<string>('');
+  readonly activeJob = signal<JobStatus | null>(null);
+  readonly uploading = signal(false);
+  readonly jobBusy = signal(false);
+  readonly actionBusy = signal(false);
+
   clientJson = `[
   { "id": "demo-1", "lat": 43.7039, "lng": -79.2527, "title": "Demo Kingston × Cliffside" }
 ]`;
+
+  readonly selectedJobCompleted = computed(() => {
+    const id = this.selectedJobId();
+    if (!id) {
+      return false;
+    }
+    const fromList = this.jobs().find((j) => j.id === id);
+    const active = this.activeJob();
+    const st = active?.id === id ? active : fromList;
+    return st?.state === 'completed';
+  });
+
+  readonly progressPercent = computed(() => {
+    const j = this.activeJob();
+    if (!j) {
+      return 0;
+    }
+    return Math.max(0, Math.min(100, Number(j.percent) || 0));
+  });
 
   readonly equipmentTypes = computed(() => {
     const set = new Set<string>();
@@ -107,13 +137,17 @@ export class MapViewComponent implements OnInit {
         return;
       }
       await this.api.loadGoogleMaps(cfg.googleMapsApiKey);
-      await this.refreshFromApi();
+      await this.refreshJobList();
       this.mapsReady.set(true);
     } catch (e: unknown) {
       this.error.set(this.describeError(e));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopPolling();
   }
 
   private describeError(e: unknown): string {
@@ -152,24 +186,155 @@ export class MapViewComponent implements OnInit {
     }
   }
 
-  async refreshFromApi(): Promise<void> {
+  triggerUpload(): void {
+    this.fileInput?.nativeElement?.click();
+  }
+
+  async onFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      this.error.set('Please upload a PDF file.');
+      return;
+    }
+    this.error.set(null);
+    this.uploading.set(true);
+    this.jobBusy.set(true);
     try {
-      const res = await firstValueFrom(this.api.getEquipmentPoints());
+      const res = await firstValueFrom(this.api.uploadJob(file));
+      this.selectedJobId.set(res.id);
+      this.activeJob.set({
+        id: res.id,
+        filename: res.filename,
+        state: res.state,
+        percent: 0,
+        message: res.message || 'Queued…',
+      });
+      await this.refreshJobList();
+      this.startPolling(res.id);
+    } catch (err: unknown) {
+      this.jobBusy.set(false);
+      this.error.set(
+        (err as { error?: { detail?: string } })?.error?.detail || 'Upload failed'
+      );
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  async refreshJobList(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.api.listJobs());
+      this.jobs.set(res.jobs || []);
+    } catch {
+      /* ignore list errors when API starting */
+    }
+  }
+
+  onJobSelect(jobId: string): void {
+    this.selectedJobId.set(jobId);
+    const job = this.jobs().find((j) => j.id === jobId) || null;
+    this.activeJob.set(job);
+    if (job && (job.state === 'queued' || job.state === 'running')) {
+      this.jobBusy.set(true);
+      this.startPolling(jobId);
+    } else {
+      this.stopPolling();
+      this.jobBusy.set(false);
+    }
+  }
+
+  private startPolling(jobId: string): void {
+    this.stopPolling();
+    const tick = async () => {
+      try {
+        const st = await firstValueFrom(this.api.jobStatus(jobId));
+        this.activeJob.set(st);
+        if (st.state === 'completed' || st.state === 'failed') {
+          this.jobBusy.set(false);
+          this.stopPolling();
+          await this.refreshJobList();
+          if (st.state === 'failed') {
+            this.error.set(st.error || 'Job failed');
+          } else {
+            this.error.set(null);
+            this.selectedJobId.set(st.id);
+          }
+        }
+      } catch (err: unknown) {
+        this.error.set(
+          (err as { error?: { detail?: string } })?.error?.detail || 'Status poll failed'
+        );
+      }
+    };
+    void tick();
+    this.pollTimer = setInterval(() => void tick(), 1500);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+
+  async exportExcel(): Promise<void> {
+    const id = this.selectedJobId();
+    if (!id || !this.selectedJobCompleted()) {
+      return;
+    }
+    this.actionBusy.set(true);
+    this.error.set(null);
+    try {
+      const blob = await firstValueFrom(this.api.downloadExcel(id));
+      const job = this.jobs().find((j) => j.id === id);
+      const name = `${(job?.filename || 'job').replace(/\.pdf$/i, '')}_equipment.xlsx`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: unknown) {
+      this.error.set(
+        (err as { error?: { detail?: string } })?.error?.detail || 'Excel export failed'
+      );
+    } finally {
+      this.actionBusy.set(false);
+    }
+  }
+
+  async populateMap(): Promise<void> {
+    const id = this.selectedJobId();
+    if (!id || !this.selectedJobCompleted()) {
+      return;
+    }
+    this.actionBusy.set(true);
+    this.error.set(null);
+    try {
+      const res = await firstValueFrom(this.api.jobMapPoints(id));
       this.equipmentPoints.set(res.points);
       if (res.center) {
         this.center = res.center;
+        this.zoom = 16;
       }
       try {
-        const cp = await firstValueFrom(this.api.getControlPoints());
+        const cp = await firstValueFrom(this.api.jobControlPoints(id));
         this.controlPoints.set(cp.points);
       } catch {
-        /* optional */
+        this.controlPoints.set([]);
       }
+      this.selected.set(null);
     } catch (err: unknown) {
-      const detail =
-        (err as { error?: { detail?: string } })?.error?.detail ||
-        'Failed to load /api/map/points';
-      this.error.set(detail);
+      this.error.set(
+        (err as { error?: { detail?: string } })?.error?.detail || 'Populate map failed'
+      );
+    } finally {
+      this.actionBusy.set(false);
     }
   }
 
@@ -230,5 +395,10 @@ export class MapViewComponent implements OnInit {
 
   clearSelection(): void {
     this.selected.set(null);
+  }
+
+  jobLabel(j: JobStatus): string {
+    const st = j.state || '?';
+    return `${j.id} · ${j.filename || 'pdf'} · ${st}`;
   }
 }

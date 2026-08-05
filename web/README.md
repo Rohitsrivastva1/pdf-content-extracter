@@ -1,56 +1,32 @@
-# Angular + FastAPI Google Maps viewer
+# HH Angular map UI
 
-## Architecture
+Google Maps front end for the FastAPI job pipeline.
 
-```
-Angular (web/)  --HTTP-->  FastAPI (api/)  -->  equipment_report.json
-     |                          |
-     |                    GOOGLE_MAPS_API_KEY (.env)
-     v
-Google Maps JS (markers from lat/lng JSON)
-```
+## Run
 
-- **GET `/api/map/points`** — equipment lat/lng from the pipeline report  
-- **POST `/api/map/points`** — send your own `{lat,lng}` JSON; API returns normalized points for the map  
-- **GET `/api/config`** — Maps JS API key from `.env` (change after rollout without rebuilding Angular)  
-- **GET `/api/map/control-points`** — georef anchors  
-
-## Setup
-
-1. Root `.env` (gitignored):
+From repo root (preferred):
 
 ```bash
-GOOGLE_MAPS_API_KEY=your_key_here
+./scripts/start-map-ui.sh
 ```
 
-Enable **Maps JavaScript API** (+ Geocoding if you use the PDF pipeline) in Google Cloud.
-
-2. Backend:
+Or:
 
 ```bash
-pip install -r api/requirements.txt
-# from repo root:
-uvicorn api.main:app --reload --port 8000
+# Terminal 1 — API
+cd ..
+python3 -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir api
+
+# Terminal 2 — this app
+npm start -- --host 127.0.0.1 --port 4200
 ```
 
-3. Frontend:
+Open **http://127.0.0.1:4200**.
 
-```bash
-cd web
-npm install
-npm start
-```
+Requires `GOOGLE_MAPS_API_KEY` in the **repo root** `.env` (Maps JavaScript API enabled).
 
-Open http://localhost:4200
+`proxy.conf.json` forwards `/api` and `/media` to `:8000`.
 
-## Example POST body
+## Docs
 
-```json
-{
-  "points": [
-    { "id": "a", "lat": 43.7039, "lng": -79.2527, "title": "Kingston × Cliffside" }
-  ]
-}
-```
-
-Or paste a JSON **array** in the sidebar and click **Send & show on map**.
+See [`../docs/`](../docs/) for architecture, flows, and full how-to.

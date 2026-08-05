@@ -470,6 +470,9 @@ def export_excel(
     output_path: Path = DEFAULT_OUTPUT,
     page: int | None = None,
 ) -> Path:
+    from label_utils import refresh_paths
+
+    refresh_paths()
     report = load_report(report_path)
     items = equipment_rows(report, page=page)
     if not items:

@@ -6,7 +6,7 @@
 /data/validation_crops/
 /data/pdfs/*.pdf
 !/data/pdfs/.gitkeep
-/output/
+/jobs/
 /maps/
 /network_map.html
 /network_taps.geojson

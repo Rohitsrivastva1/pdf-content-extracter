@@ -4,7 +4,7 @@
       <span class="brand-mark" aria-hidden="true"></span>
       <div>
         <h1>HH Network Map</h1>
-        <p>North-up Google Map · equipment from FastAPI</p>
+        <p>Upload PDF · process on server · Excel + Google Map</p>
       </div>
     </div>
     <div class="top-stats">
@@ -23,21 +23,102 @@
     </div>
   </header>
 
+  <section class="job-bar">
+    <input
+      #fileInput
+      type="file"
+      accept="application/pdf,.pdf"
+      hidden
+      (change)="onFileSelected($event)"
+    />
+    <button
+      type="button"
+      class="btn primary"
+      (click)="triggerUpload()"
+      [disabled]="uploading() || jobBusy()"
+    >
+      {{ uploading() ? 'Uploading…' : 'Upload PDF' }}
+    </button>
+
+    <label class="job-select-wrap">
+      <span class="sr-only">Job</span>
+      <select
+        class="select job-select"
+        [ngModel]="selectedJobId()"
+        (ngModelChange)="onJobSelect($event)"
+      >
+        <option value="">Select job…</option>
+        @for (j of jobs(); track j.id) {
+          <option [value]="j.id">{{ jobLabel(j) }}</option>
+        }
+      </select>
+    </label>
+
+    <button
+      type="button"
+      class="btn"
+      (click)="exportExcel()"
+      [disabled]="!selectedJobCompleted() || actionBusy()"
+    >
+      Export Excel
+    </button>
+    <button
+      type="button"
+      class="btn primary"
+      (click)="populateMap()"
+      [disabled]="!selectedJobCompleted() || actionBusy()"
+    >
+      Populate Map
+    </button>
+
+    @if (jobBusy() || (activeJob() && (activeJob()!.state === 'queued' || activeJob()!.state === 'running'))) {
+      <div class="progress-wrap" aria-live="polite">
+        <div class="progress-meta">
+          <strong>{{ activeJob()?.percent || 0 }}%</strong>
+          <span>{{ activeJob()?.message || 'Processing…' }}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+        </div>
+      </div>
+    }
+  </section>
+
   <div class="layout">
     <aside class="panel">
       @if (loading()) {
-        <p class="status">Loading map &amp; points…</p>
+        <p class="status">Loading map…</p>
       }
 
       @if (error()) {
         <p class="error">{{ error() }}</p>
       }
 
+      @if (activeJob()?.stats; as stats) {
+        <section class="block">
+          <h2>Job stats</h2>
+          <dl class="meta">
+            @if (stats['equipment'] != null) {
+              <div><dt>Equipment</dt><dd>{{ stats['equipment'] }}</dd></div>
+            }
+            @if (stats['control_points'] != null || stats['control_point_count'] != null) {
+              <div>
+                <dt>Control pts</dt>
+                <dd>{{ stats['control_points'] || stats['control_point_count'] }}</dd>
+              </div>
+            }
+            @if (stats['mean_error_m'] != null) {
+              <div><dt>Mean error</dt><dd>{{ stats['mean_error_m'] }} m</dd></div>
+            }
+          </dl>
+        </section>
+      }
+
       <section class="block">
         <h2>Layers</h2>
         <label class="check">
           <input type="checkbox" [ngModel]="showEquipment()" (ngModelChange)="showEquipment.set($event)" />
-          <span>Equipment (API)</span>
+          <span>Equipment</span>
         </label>
         <label class="check">
           <input type="checkbox" [ngModel]="showControl()" (ngModelChange)="showControl.set($event)" />
@@ -60,7 +141,6 @@
             <option [value]="t">{{ t }}</option>
           }
         </select>
-        <button type="button" class="btn" (click)="refreshFromApi()">Refresh from API</button>
       </section>
 
       <section class="block legend">

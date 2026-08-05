@@ -91,3 +91,23 @@ cables:
   opacity: 0.7
   min_stroke_width: 1.2
   min_segment_length: 40
+
+# Region / georef — change these per drawing (not hardcoded to one city).
+# Street names themselves are always read from the PDF; lists below only bias
+# which anchors to prefer when many candidates exist.
+geocode:
+  # Appended to every Google/Nominatim query, e.g. "Austin, TX, USA"
+  region_suffix: "Scarborough, Toronto, Ontario, Canada"
+  # Optional city fallbacks tried after region_suffix
+  region_fallbacks:
+    - "Toronto, Ontario, Canada"
+  # PDF map area in page units [x0, y0, x1, y1] (exclude title/legend). null = full page
+  map_bbox: [120, 120, 2150, 1320]
+  # Optional GPS gate [south, north, west, east]. null = no hard gate
+  # (outliers are still dropped by residual filter after the affine fit)
+  gps_bbox: [43.7010, 43.7075, -79.2555, -79.2470]
+  # Optional bias lists — leave empty [] to use whatever streets the PDF has
+  preferred_streets: []
+  preferred_address_streets: []
+  # Optional intersection seeds for --intersections mode. Empty = auto from PDF pairs
+  preferred_intersections: []
