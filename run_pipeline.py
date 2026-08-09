@@ -23,6 +23,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pdf", type=Path, default=None, help="Source PDF")
     parser.add_argument("--skip-extract", action="store_true")
     parser.add_argument("--skip-enrich", action="store_true")
+    parser.add_argument(
+        "--draw-lines",
+        action="store_true",
+        help="Draw PDF cable strokes on the map",
+    )
     parser.add_argument("--no-lines", action="store_true")
     parser.add_argument("--no-zip", action="store_true")
     args = parser.parse_args(argv)
@@ -43,6 +48,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.skip_enrich:
             run([py, "georeference.py", "enrich", "--report", str(paths.report)])
         plot = [py, "plot_map.py", "--no-enrich", *pdf_args]
+        if args.draw_lines:
+            plot.append("--draw-lines")
         if args.no_lines:
             plot.append("--no-lines")
         if args.no_zip:

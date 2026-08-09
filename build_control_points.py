@@ -40,6 +40,12 @@ from shared.paths import get_paths
 
 import yaml
 
+try:
+    from geocode_apartments import is_house_level_geocode
+except ImportError:  # pragma: no cover
+    def is_house_level_geocode(*_a, **_k):  # type: ignore
+        return True
+
 BASE = Path(__file__).resolve().parent
 _paths = get_paths()
 PDF_PATH = _paths.pdf
@@ -520,6 +526,27 @@ def build_points_from_apartments(
         and r.get("pdf_x") is not None
         and r.get("pdf_y") is not None
     ]
+    # Prefer house-level geocodes; street centroids collapse many lots onto one pin
+    house_ok = []
+    street_level = 0
+    for r in ok:
+        if is_house_level_geocode(
+            r.get("number"),
+            formatted_address=r.get("formatted_address") or "",
+            location_type=r.get("location_type") or "",
+        ):
+            house_ok.append(r)
+        else:
+            street_level += 1
+    if len(house_ok) >= 6:
+        if street_level:
+            print(f"  Skipping {street_level} street-centroid geocodes "
+                  f"(keeping {len(house_ok)} house-level)")
+        ok = house_ok
+    elif street_level:
+        print(f"  Warning: only {len(house_ok)} house-level geocodes — "
+              f"keeping {street_level} street-level hits as fallback")
+
     if prefer_in_bbox:
         in_box = [r for r in ok if (r.get("in_plan_bbox") or "").upper() == "Y"]
         if len(in_box) >= 6:
@@ -562,6 +589,7 @@ def build_points_from_apartments(
 
     print(f"  Loaded {len(points)} apartment control-point candidates")
     if len(points) >= 4:
+        points = _drop_collapsed_geocodes(points)
         points = _drop_residual_outliers(points, max_error_m=max_error_m)
     return points
 
@@ -655,48 +683,174 @@ def build_points(
         print(f"    ✓ PDF ({s['pdf_x']}, {s['pdf_y']}) → {lat:.6f}, {lon:.6f}")
 
     if mode == "addresses" and len(control_points) >= 4:
-        control_points = _drop_residual_outliers(control_points, max_error_m=120.0)
+        control_points = _drop_collapsed_geocodes(control_points)
+        control_points = _drop_residual_outliers(control_points, max_error_m=40.0)
 
     return control_points
 
 
-def _drop_residual_outliers(points: list[dict], max_error_m: float = 120.0) -> list[dict]:
-    """Fit affine, drop anchors with large residuals, keep consistent set."""
+def _drop_collapsed_geocodes(
+    points: list[dict],
+    *,
+    tol: float = 1e-5,
+) -> list[dict]:
+    """
+    Drop anchors that share nearly-identical GPS (street-centroid collapse).
+
+    When Nominatim/Google returns one road pin for many house numbers, keeping
+    any of them pulls the affine transform toward the wrong place.
+    """
+    from collections import defaultdict
+
+    groups: dict[tuple[float, float], list[int]] = defaultdict(list)
+    for i, p in enumerate(points):
+        gps = p.get("gps") or {}
+        lat = float(gps.get("lat", p.get("lat", 0)))
+        lng = float(gps.get("lng", gps.get("lon", p.get("lon", 0))))
+        key = (round(lat / tol) * tol, round(lng / tol) * tol)
+        groups[key].append(i)
+
+    drop: set[int] = set()
+    collapsed_names: list[str] = []
+    for idxs in groups.values():
+        if len(idxs) < 2:
+            continue
+        for i in idxs:
+            drop.add(i)
+            collapsed_names.append(points[i]["name"])
+
+    if not drop:
+        return points
+
+    kept = [p for i, p in enumerate(points) if i not in drop]
+    if len(kept) < 3:
+        # Prefer keeping one per collapsed group rather than emptying the set
+        kept = []
+        seen = set()
+        for i, p in enumerate(points):
+            gps = p.get("gps") or {}
+            lat = float(gps.get("lat", p.get("lat", 0)))
+            lng = float(gps.get("lng", gps.get("lon", p.get("lon", 0))))
+            key = (round(lat / tol) * tol, round(lng / tol) * tol)
+            if key in seen and key in {k for k, v in groups.items() if len(v) > 1}:
+                continue
+            seen.add(key)
+            kept.append(p)
+        print(f"\n  Collapsed GPS: kept 1 per group ({len(kept)} anchors)")
+        return kept
+
+    print(f"\n  Dropped {len(drop)} collapsed-GPS anchors "
+          f"(same lat/lng for different lots):")
+    for name in collapsed_names[:12]:
+        print(f"    - {name}")
+    if len(collapsed_names) > 12:
+        print(f"    … +{len(collapsed_names) - 12} more")
+    print(f"  Kept {len(kept)} after collapse filter\n")
+    return kept
+
+
+def _drop_residual_outliers(
+    points: list[dict],
+    max_error_m: float = 20.0,
+    *,
+    max_iters: int = 10,
+    min_keep: int = 8,
+    target_mean_m: float = 5.0,
+) -> list[dict]:
+    """
+    Iteratively fit affine, drop high-residual anchors, re-fit.
+
+    Threshold is min(max_error_m, robust MAD gate) so a few bad geocodes
+    cannot inflate the cut and leave 40–70 m outliers in the final set.
+    A final polish drops the worst point while mean residual stays above
+    target_mean_m (when enough anchors remain).
+    """
+    import numpy as np
     from georeference import pdf_to_gps, _meters_between
 
-    flat = [
-        {
-            "name": p["name"],
-            "pdf_x": p["pdf"]["x"],
-            "pdf_y": p["pdf"]["y"],
-            "lat": p["gps"]["lat"],
-            "lon": p["gps"]["lng"],
-        }
-        for p in points
-    ]
-    try:
-        tform = compute_affine_transform(flat)
-    except Exception:
-        return points
+    def _residuals(cur: list[dict]) -> tuple[object, list[float]] | tuple[None, None]:
+        flat = [
+            {
+                "name": p["name"],
+                "pdf_x": p["pdf"]["x"],
+                "pdf_y": p["pdf"]["y"],
+                "lat": p["gps"]["lat"],
+                "lon": p["gps"]["lng"],
+            }
+            for p in cur
+        ]
+        try:
+            tform = compute_affine_transform(flat)
+        except Exception:
+            return None, None
+        errs: list[float] = []
+        for f in flat:
+            pred_lat, pred_lon = pdf_to_gps(tform, f["pdf_x"], f["pdf_y"])
+            errs.append(_meters_between(f["lat"], f["lon"], pred_lat, pred_lon))
+        return tform, errs
 
-    kept = []
-    dropped = []
-    for p, f in zip(points, flat):
-        pred_lat, pred_lon = pdf_to_gps(tform, f["pdf_x"], f["pdf_y"])
-        err = _meters_between(f["lat"], f["lon"], pred_lat, pred_lon)
-        if err <= max_error_m:
-            kept.append(p)
+    cur = list(points)
+    if len(cur) < 3:
+        return cur
+
+    for it in range(max_iters):
+        tform, errs = _residuals(cur)
+        if errs is None:
+            return cur
+
+        med = float(np.median(errs))
+        mad = float(np.median([abs(e - med) for e in errs])) or 1.0
+        mad_gate = med + 2.5 * 1.4826 * mad
+        thr = min(float(max_error_m), max(mad_gate, 10.0))
+
+        kept = [p for p, e in zip(cur, errs) if e <= thr]
+        if len(kept) < min_keep:
+            kept = [p for p, e in zip(cur, errs) if e <= max_error_m]
+        if len(kept) < 3:
+            return cur
+        if len(kept) == len(cur):
+            break
+
+        dropped = [(p["name"], round(e, 1)) for p, e in zip(cur, errs) if e > thr]
+        print(f"  Residual pass {it + 1}: {len(cur)} → {len(kept)} "
+              f"(thr {thr:.1f} m, median {med:.1f} m)")
+        if it == 0 and dropped:
+            print("  Dropped residual outliers:")
+            for name, err in sorted(dropped, key=lambda t: -t[1])[:15]:
+                print(f"    - {name} ({err} m)")
+            if len(dropped) > 15:
+                print(f"    … +{len(dropped) - 15} more")
+        cur = kept
+
+    # Polish: peel worst outliers until mean ≤ target (or we hit min_keep)
+    polished = 0
+    while len(cur) > min_keep:
+        tform, errs = _residuals(cur)
+        if errs is None:
+            break
+        mean_err = float(np.mean(errs))
+        max_err = float(max(errs))
+        if mean_err <= target_mean_m and max_err <= max(float(max_error_m), 12.0):
+            break
+        worst_i = int(np.argmax(errs))
+        if errs[worst_i] <= max(target_mean_m * 1.5, 8.0):
+            break
+        if polished == 0:
+            print(f"  Polish residuals (target mean ≤ {target_mean_m} m)…")
+        print(f"    drop {cur[worst_i]['name']} ({errs[worst_i]:.1f} m) "
+              f"mean {mean_err:.1f} → ", end="")
+        cur = [p for i, p in enumerate(cur) if i != worst_i]
+        polished += 1
+        _, errs2 = _residuals(cur)
+        if errs2 is not None:
+            print(f"{float(np.mean(errs2)):.1f} m")
         else:
-            dropped.append((p["name"], round(err, 1)))
+            print("?")
+        if polished >= 40:
+            break
 
-    if len(kept) < 3:
-        return points
-    if dropped:
-        print("\n  Dropped residual outliers:")
-        for name, err in dropped:
-            print(f"    - {name} ({err} m)")
-        print(f"  Kept {len(kept)} address anchors\n")
-    return kept
+    print(f"  Kept {len(cur)} address anchors\n")
+    return cur
 
 
 def main() -> int:
@@ -730,8 +884,8 @@ def main() -> int:
     parser.add_argument(
         "--max-error-m",
         type=float,
-        default=80.0,
-        help="Drop apartment anchors with residual above this (default 80)",
+        default=20.0,
+        help="Drop apartment anchors with residual above this (default 20)",
     )
     parser.add_argument("--warn-m", type=float, default=5.0, help="Warning threshold metres")
     parser.add_argument("--pdf", type=Path, default=None, help="Source PDF")

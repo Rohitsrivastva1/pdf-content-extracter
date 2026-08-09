@@ -22,6 +22,9 @@ def build_google_maps_html(
     api_key: str,
     center: dict[str, float] | None = None,
     zoom: int = 16,
+    line_features: list[dict] | None = None,
+    line_style: dict | None = None,
+    draw_lines: bool = False,
 ) -> str:
     """Return full HTML document using Google Maps JavaScript API."""
     points: list[dict[str, Any]] = []
@@ -63,6 +66,23 @@ def build_google_maps_html(
             "lng": float(lon),
         })
 
+    lines: list[dict[str, Any]] = []
+    if draw_lines:
+        for feat in line_features or []:
+            geom = feat.get("geometry") or {}
+            if geom.get("type") != "LineString":
+                continue
+            coords = geom.get("coordinates") or []
+            if len(coords) < 2:
+                continue
+            path = [{"lat": float(lat), "lng": float(lng)} for lng, lat in coords]
+            props = feat.get("properties") or {}
+            lines.append({
+                "path": path,
+                "page": props.get("page"),
+                "length_pt": props.get("length_pt"),
+            })
+
     if center is None and points:
         center = {
             "lat": sum(p["lat"] for p in points) / len(points),
@@ -77,9 +97,26 @@ def build_google_maps_html(
     n_cp = accuracy.get("control_point_count", "?")
     warn = accuracy.get("warning_message") or ("OK" if not accuracy.get("warning") else "Recalibrate")
 
+    style = {
+        "color": "#111827",
+        "weight": 2.5,
+        "opacity": 0.75,
+        **(line_style or {}),
+    }
+
     points_json = json.dumps(points, ensure_ascii=False)
     cps_json = json.dumps(cps, ensure_ascii=False)
+    lines_json = json.dumps(lines, ensure_ascii=False)
     center_json = json.dumps(center)
+    style_json = json.dumps(style)
+    draw_lines_json = json.dumps(bool(draw_lines and lines))
+    lines_toggle_html = ""
+    if lines:
+        lines_toggle_html = f"""
+    <label class="layer-toggle" title="Toggle PDF cable / plan strokes">
+      <input type="checkbox" id="toggle-lines" {"checked" if draw_lines else ""} />
+      <span>Draw lines ({len(lines)})</span>
+    </label>"""
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -138,11 +175,20 @@ def build_google_maps_html(
     .meta code {{ font-size: 0.75rem; color: var(--muted); }}
     .info-win {{ max-width: 220px; font-family: "IBM Plex Sans", sans-serif; font-size: 13px; }}
     .info-win img {{ width: 100%; max-height: 120px; object-fit: contain; background: #111; border-radius: 6px; margin-bottom: 6px; }}
+    .layer-toggle {{
+      position: absolute; z-index: 5; top: 64px; right: 12px;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 12px; font-size: 0.82rem; box-shadow: 0 8px 20px rgba(12,18,34,0.12);
+      cursor: pointer; user-select: none;
+    }}
+    .layer-toggle input {{ accent-color: var(--accent); }}
   </style>
 </head>
 <body>
   <div id="map"></div>
   <div class="north" title="Heading locked north">N</div>
+  {lines_toggle_html}
   <div class="topbar">
     <div class="card brand">
       <h1>HH Network Map</h1>
@@ -150,8 +196,8 @@ def build_google_maps_html(
     </div>
     <div class="card stats">
       <div><strong>{len(points)}</strong><span>Equipment</span></div>
+      <div><strong>{len(lines) if draw_lines else 0}</strong><span>Lines</span></div>
       <div><strong>{mean_err} m</strong><span>Mean err</span></div>
-      <div><strong>{max_err} m</strong><span>Max err</span></div>
       <div><strong>{n_cp}</strong><span>Anchors</span></div>
     </div>
   </div>
@@ -159,13 +205,16 @@ def build_google_maps_html(
     <h2>Selected</h2>
     <div id="detail-body"><p style="color:var(--muted);margin:0">Click a marker to see crop + details.</p></div>
     <div class="meta" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
-      RMSE {rmse} m · {warn}
+      RMSE {rmse} m · max {max_err} m · {warn}
     </div>
   </div>
 
   <script>
     const POINTS = {points_json};
     const CONTROLS = {cps_json};
+    const LINES = {lines_json};
+    const LINE_STYLE = {style_json};
+    const DRAW_LINES = {draw_lines_json};
     const CENTER = {center_json};
     const ZOOM = {zoom};
 
@@ -210,6 +259,28 @@ def build_google_maps_html(
       map.addListener('heading_changed', () => lockNorth(map));
       map.addListener('tilt_changed', () => lockNorth(map));
 
+      const polylines = [];
+      for (const line of LINES) {{
+        polylines.push(new google.maps.Polyline({{
+          map: DRAW_LINES ? map : null,
+          path: line.path,
+          geodesic: true,
+          strokeColor: LINE_STYLE.color || '#111827',
+          strokeOpacity: LINE_STYLE.opacity ?? 0.75,
+          strokeWeight: LINE_STYLE.weight || 2.5,
+          clickable: false,
+          zIndex: 1,
+        }}));
+      }}
+
+      const toggle = document.getElementById('toggle-lines');
+      if (toggle) {{
+        toggle.addEventListener('change', () => {{
+          const on = toggle.checked;
+          for (const pl of polylines) pl.setMap(on ? map : null);
+        }});
+      }}
+
       const info = new google.maps.InfoWindow();
 
       for (const p of POINTS) {{
@@ -217,6 +288,7 @@ def build_google_maps_html(
           map,
           position: {{ lat: p.lat, lng: p.lng }},
           title: p.title || String(p.id),
+          zIndex: 2,
           icon: {{
             path: google.maps.SymbolPath.CIRCLE,
             scale: 6,
@@ -239,6 +311,7 @@ def build_google_maps_html(
           map,
           position: {{ lat: c.lat, lng: c.lng }},
           title: c.name,
+          zIndex: 3,
           icon: {{
             path: google.maps.SymbolPath.CIRCLE,
             scale: 5,

@@ -8,7 +8,8 @@ Usage:
     python3 plot_map.py
     python3 plot_map.py --geocode          # refresh control points
     python3 plot_map.py --page 1
-    python3 plot_map.py --no-lines
+    python3 plot_map.py --draw-lines       # extract + draw PDF cable strokes
+    python3 plot_map.py --no-lines         # force skip lines
     python3 plot_map.py --no-zip           # skip map_package.zip
 """
 
@@ -223,30 +224,78 @@ def build_popup_html(item: dict) -> str:
 
 
 def extract_trunk_lines(page, tform, config: dict) -> list[dict]:
+    """
+    Trace plant cable / construction linework from PDF vector strokes → GeoJSON.
+
+    PyMuPDF encodes straight strokes as ('l', p1, p2). Older code only read p1,
+    and required stroke width ≥ 1.2 — but this plan uses width≈0 black vectors,
+    so extraction returned 0 segments.
+    """
     cable_cfg = config.get("cables", {})
-    min_width = cable_cfg.get("min_stroke_width", 1.2)
-    min_len = cable_cfg.get("min_segment_length", 40)
-    lines = []
+    min_width = float(cable_cfg.get("min_stroke_width", 0.0))
+    min_len = float(cable_cfg.get("min_segment_length", 25))
+    join_tol = float(cable_cfg.get("join_tolerance_pt", 2.5))
+    max_gray = float(cable_cfg.get("max_gray", 0.25))  # drop light lot lines
+    geo_cfg = config.get("geocode") or {}
+    bbox = geo_cfg.get("map_bbox") or cable_cfg.get("map_bbox")
+    if bbox and len(bbox) == 4:
+        x0, y0, x1, y1 = [float(v) for v in bbox]
+    else:
+        r = page.rect
+        x0, y0, x1, y1 = float(r.x0), float(r.y0), float(r.x1), float(r.y1)
+
+    def _lum(color) -> float:
+        if not color or not isinstance(color, (list, tuple)) or len(color) < 3:
+            return 0.0
+        return (float(color[0]) + float(color[1]) + float(color[2])) / 3.0
+
+    def _in_bbox(px: float, py: float) -> bool:
+        return x0 <= px <= x1 and y0 <= py <= y1
+
+    raw_segs: list[tuple[tuple[float, float], tuple[float, float]]] = []
     for path in page.get_drawings():
-        width = path.get("width") or 0
+        width = float(path.get("width") or 0.0)
         if width < min_width:
             continue
-        items = path.get("items") or []
-        current = []
-        for item in items:
-            op = item[0]
-            if op == "l":
-                pt = item[1]
-                current.append((pt.x, pt.y))
-            elif op == "m":
-                if len(current) >= 2:
-                    lines.append(current)
-                current = [(item[1].x, item[1].y)]
-        if len(current) >= 2:
-            lines.append(current)
+        if _lum(path.get("color")) > max_gray:
+            continue
+        for item in path.get("items") or []:
+            if item[0] != "l" or len(item) < 3:
+                continue
+            p1, p2 = item[1], item[2]
+            a = (float(p1.x), float(p1.y))
+            b = (float(p2.x), float(p2.y))
+            if not (_in_bbox(a[0], a[1]) or _in_bbox(b[0], b[1])):
+                continue
+            if math.hypot(b[0] - a[0], b[1] - a[1]) < 2.0:
+                continue
+            raw_segs.append((a, b))
+
+    # Also take long thin filled bars (some trunks are solid fills, not strokes)
+    for path in page.get_drawings():
+        fill = path.get("fill")
+        if not fill or _lum(fill) > max_gray:
+            continue
+        rect = path.get("rect")
+        if not rect:
+            continue
+        rx0, ry0, rx1, ry1 = float(rect.x0), float(rect.y0), float(rect.x1), float(rect.y1)
+        cx, cy = (rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0
+        if not _in_bbox(cx, cy):
+            continue
+        w, h = abs(rx1 - rx0), abs(ry1 - ry0)
+        long, short = max(w, h), min(w, h)
+        if long < min_len or short <= 0 or short > 8 or long / short < 4:
+            continue
+        if w >= h:
+            raw_segs.append(((rx0, cy), (rx1, cy)))
+        else:
+            raw_segs.append(((cx, ry0), (cx, ry1)))
+
+    polylines = _chain_segments(raw_segs, join_tol=join_tol)
 
     features = []
-    for pts in lines:
+    for pts in polylines:
         length = sum(
             math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
             for i in range(len(pts) - 1)
@@ -260,9 +309,115 @@ def extract_trunk_lines(page, tform, config: dict) -> list[dict]:
         features.append({
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": coords},
-            "properties": {"kind": "cable_stroke"},
+            "properties": {
+                "kind": "cable_stroke",
+                "length_pt": round(length, 1),
+            },
         })
     return features
+
+
+def _chain_segments(
+    segs: list[tuple[tuple[float, float], tuple[float, float]]],
+    *,
+    join_tol: float = 2.5,
+) -> list[list[tuple[float, float]]]:
+    """Greedy endpoint chaining so dashed/broken strokes become longer polylines."""
+    if not segs:
+        return []
+
+    # Union-Find over segment endpoints via a spatial grid for near-matches.
+    points: list[tuple[float, float]] = []
+    seg_idx: list[tuple[int, int]] = []
+    for a, b in segs:
+        ia, ib = len(points), len(points) + 1
+        points.extend([a, b])
+        seg_idx.append((ia, ib))
+
+    parent = list(range(len(points)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i: int, j: int) -> None:
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
+
+    cell = max(join_tol, 0.5)
+    grid: dict[tuple[int, int], list[int]] = {}
+    for i, (x, y) in enumerate(points):
+        key = (int(x // cell), int(y // cell))
+        grid.setdefault(key, []).append(i)
+
+    for i, (x, y) in enumerate(points):
+        gx, gy = int(x // cell), int(y // cell)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in grid.get((gx + dx, gy + dy), []):
+                    if j <= i:
+                        continue
+                    px, py = points[j]
+                    if math.hypot(x - px, y - py) <= join_tol:
+                        union(i, j)
+
+    # Group segments into connected components, then order each into a polyline
+    from collections import defaultdict
+
+    comp_segs: dict[int, list[tuple[int, int]]] = defaultdict(list)
+    for ia, ib in seg_idx:
+        comp_segs[find(ia)].append((ia, ib))
+
+    chains: list[list[tuple[float, float]]] = []
+    for segs_in_comp in comp_segs.values():
+        # Build adjacency of endpoints (using component root of each point)
+        adj: dict[int, list[int]] = defaultdict(list)
+        for ia, ib in segs_in_comp:
+            adj[ia].append(ib)
+            adj[ib].append(ia)
+
+        # Walk from degree-1 nodes (or any if loop)
+        visited_edge: set[tuple[int, int]] = set()
+
+        def edge_key(u: int, v: int) -> tuple[int, int]:
+            return (u, v) if u < v else (v, u)
+
+        starts = [n for n, nbrs in adj.items() if len(nbrs) == 1] or list(adj.keys())[:1]
+        used_nodes: set[int] = set()
+        for start in starts:
+            if start in used_nodes and all(
+                edge_key(start, n) in visited_edge for n in adj[start]
+            ):
+                continue
+            path = [start]
+            cur = start
+            while True:
+                used_nodes.add(cur)
+                nxt = None
+                for n in adj[cur]:
+                    ek = edge_key(cur, n)
+                    if ek not in visited_edge:
+                        visited_edge.add(ek)
+                        nxt = n
+                        break
+                if nxt is None:
+                    break
+                path.append(nxt)
+                cur = nxt
+            if len(path) >= 2:
+                chains.append([points[i] for i in path])
+
+        # leftover unvisited edges as simple pairs
+        for ia, ib in segs_in_comp:
+            ek = edge_key(ia, ib)
+            if ek not in visited_edge:
+                visited_edge.add(ek)
+                chains.append([points[ia], points[ib]])
+
+    return chains
 
 
 def equipment_to_geojson(equipment: list[dict]) -> dict:
@@ -643,7 +798,16 @@ def main() -> int:
     parser.add_argument("--geocode", action="store_true", help="Refresh control points")
     parser.add_argument("--page", type=int, default=None, help="Filter by PDF page")
     parser.add_argument("--pdf", type=Path, default=None, help="Source PDF for cable lines")
-    parser.add_argument("--no-lines", action="store_true", help="Skip cable extraction")
+    parser.add_argument(
+        "--draw-lines",
+        action="store_true",
+        help="Extract PDF cable strokes and draw them on the map (overrides cables.draw_lines)",
+    )
+    parser.add_argument(
+        "--no-lines",
+        action="store_true",
+        help="Force skip cable line extraction/drawing",
+    )
     parser.add_argument("--no-enrich", action="store_true", help="Skip re-enriching report")
     parser.add_argument("--no-zip", action="store_true", help="Skip writing map_package.zip")
     parser.add_argument(
@@ -698,16 +862,33 @@ def main() -> int:
         print(f"⚠️  {accuracy['warning_message']}")
 
     line_features = []
-    if not args.no_lines and PDF_PATH.exists():
-        print("Extracting cable lines from PDF...")
+    cable_cfg = config.get("cables", {}) or {}
+    cable_cfg_enabled = bool(cable_cfg.get("enabled", True))
+    # Flag-based: CLI --draw-lines OR config cables.draw_lines; --no-lines always wins
+    draw_lines = (
+        cable_cfg_enabled
+        and not args.no_lines
+        and (bool(args.draw_lines) or bool(cable_cfg.get("draw_lines", False)))
+    )
+    # Affine control points are for the plan sheet — only trace that page by default.
+    line_pages = cable_cfg.get("pages") or [1]
+    if draw_lines and PDF_PATH.exists():
+        print("Extracting cable lines from PDF (--draw-lines / cables.draw_lines)...")
         with fitz.open(PDF_PATH) as doc:
-            n_pages = len(doc)
-            for page_num in range(n_pages):
-                page_lines = extract_trunk_lines(doc[page_num], tform, config)
+            for page_num in line_pages:
+                if page_num < 1 or page_num > len(doc):
+                    continue
+                page_lines = extract_trunk_lines(doc[page_num - 1], tform, config)
                 for feat in page_lines:
-                    feat.setdefault("properties", {})["page"] = page_num + 1
+                    feat.setdefault("properties", {})["page"] = page_num
                 line_features.extend(page_lines)
-        print(f"  {len(line_features)} segments across {n_pages} page(s)")
+        print(f"  {len(line_features)} segments across page(s) {line_pages}")
+    elif args.no_lines:
+        print("Cable lines skipped (--no-lines)")
+    elif not cable_cfg_enabled:
+        print("Cable lines skipped (cables.enabled: false)")
+    else:
+        print("Cable lines skipped (pass --draw-lines or set cables.draw_lines: true)")
 
     package_dir = BASE / cfg_map.get("package_dir", "map_package")
     package_dir.mkdir(parents=True, exist_ok=True)
@@ -751,6 +932,13 @@ def main() -> int:
                 api_key=api_key,
                 center=center,
                 zoom=int(cfg_map.get("default_center_zoom", 16)),
+                line_features=line_features if draw_lines else None,
+                line_style={
+                    "color": cable_cfg.get("color", "#1a1a1a"),
+                    "weight": cable_cfg.get("weight", 2.5),
+                    "opacity": cable_cfg.get("opacity", 0.75),
+                },
+                draw_lines=draw_lines,
             )
             out_html.write_text(html_doc, encoding="utf-8")
             print("Map engine: Google Maps JavaScript API")

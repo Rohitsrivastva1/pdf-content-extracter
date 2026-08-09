@@ -86,11 +86,19 @@ marker:
 
 cables:
   enabled: true
+  # Opt-in: set true or pass --draw-lines to extract/plot cable strokes
+  draw_lines: false
   color: "#1a1a1a"
-  weight: 3
-  opacity: 0.7
-  min_stroke_width: 1.2
-  min_segment_length: 40
+  weight: 2.5
+  opacity: 0.75
+  # Plan cables are often zero-width black vectors (not thick stroked pens).
+  min_stroke_width: 0.0
+  min_segment_length: 25
+  join_tolerance_pt: 2.5
+  # Skip lighter gray lot / curb outlines (0–1 RGB luminance)
+  max_gray: 0.25
+  # Pages to trace (affine is fit to plan sheet — usually page 1 only)
+  pages: [1]
 
 # Region / georef — change these per drawing (not hardcoded to one city).
 # Street names themselves are always read from the PDF; lists below only bias

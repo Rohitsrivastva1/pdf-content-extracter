@@ -13,9 +13,74 @@ from extraction.detectors.taps import (
     pairing_cost,
 )
 from extraction.geometry import ang_diff, seg_len, seg_mid
+from geocode_apartments import is_house_level_geocode
 from georeference import normalize_control_point
+from build_control_points import _drop_collapsed_geocodes, _drop_residual_outliers
 from shared.paths import resolve_pdf_path
 from shared.text_spans import find_label_center
+
+
+def test_house_level_rejects_street_centroid():
+    assert not is_house_level_geocode(
+        32,
+        formatted_address=(
+            "Margate Crescent, Birchcliffe-Cliffside, Scarborough, "
+            "Toronto, Ontario, Canada"
+        ),
+        location_type="residential",
+    )
+
+
+def test_house_level_accepts_civic_prefix():
+    assert is_house_level_geocode(
+        22,
+        formatted_address="22 Eastmoor Crescent, Scarborough, ON, Canada",
+        location_type="residential",
+    )
+
+
+def test_house_level_accepts_google_rooftop():
+    assert is_house_level_geocode(
+        99,
+        formatted_address="Somewhere without the digits",
+        location_type="ROOFTOP",
+    )
+
+
+def test_drop_collapsed_geocodes():
+    pts = [
+        {
+            "name": "32 Margate",
+            "pdf": {"x": 1.0, "y": 1.0},
+            "gps": {"lat": 43.703508, "lng": -79.250279},
+        },
+        {
+            "name": "34 Margate",
+            "pdf": {"x": 2.0, "y": 2.0},
+            "gps": {"lat": 43.703508, "lng": -79.250279},
+        },
+        {
+            "name": "10 Good",
+            "pdf": {"x": 3.0, "y": 3.0},
+            "gps": {"lat": 43.7040, "lng": -79.2540},
+        },
+        {
+            "name": "12 Good",
+            "pdf": {"x": 4.0, "y": 4.0},
+            "gps": {"lat": 43.7041, "lng": -79.2541},
+        },
+        {
+            "name": "14 Good",
+            "pdf": {"x": 5.0, "y": 5.0},
+            "gps": {"lat": 43.7042, "lng": -79.2542},
+        },
+    ]
+    kept = _drop_collapsed_geocodes(pts)
+    names = {p["name"] for p in kept}
+    assert "32 Margate" not in names
+    assert "34 Margate" not in names
+    assert "10 Good" in names
+    assert len(kept) == 3
 
 
 def test_normalize_nested_control_point():

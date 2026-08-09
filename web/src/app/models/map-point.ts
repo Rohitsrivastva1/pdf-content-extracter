@@ -20,6 +20,23 @@ export interface MapPointsResponse {
   points: MapPoint[];
 }
 
+export interface MapLinePath {
+  path: Array<{ lat: number; lng: number }>;
+  page?: number | null;
+  length_pt?: number | null;
+}
+
+export interface MapLinesResponse {
+  count: number;
+  draw_lines: boolean;
+  lines: MapLinePath[];
+  style?: {
+    color?: string;
+    weight?: number;
+    opacity?: number;
+  };
+}
+
 export interface AppConfig {
   googleMapsApiKey: string;
   apiBaseUrl: string;

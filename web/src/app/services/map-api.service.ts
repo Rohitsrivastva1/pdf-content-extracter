@@ -7,6 +7,7 @@ import {
   JobListResponse,
   JobStatus,
   JobUploadResponse,
+  MapLinesResponse,
   MapPoint,
   MapPointsResponse,
 } from '../models/map-point';
@@ -57,6 +58,19 @@ export class MapApiService {
   jobControlPoints(jobId: string): Observable<MapPointsResponse> {
     return this.http.post<MapPointsResponse>(`${this.baseUrl}/api/jobs/map/control-points`, {
       job_id: jobId,
+    });
+  }
+
+  /** Flag-based: only fetches/draws when draw_lines is true. */
+  jobMapLines(
+    jobId: string,
+    opts?: { drawLines?: boolean; page?: number; force?: boolean }
+  ): Observable<MapLinesResponse> {
+    return this.http.post<MapLinesResponse>(`${this.baseUrl}/api/jobs/map/lines`, {
+      job_id: jobId,
+      draw_lines: opts?.drawLines ?? true,
+      page: opts?.page ?? 1,
+      force: opts?.force ?? false,
     });
   }
 

@@ -13,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { GoogleMap, MapMarker, MapInfoWindow } from '@angular/google-maps';
 import { firstValueFrom } from 'rxjs';
 import { MapApiService } from '../../services/map-api.service';
-import { JobStatus, MapPoint } from '../../models/map-point';
+import { JobStatus, MapLinePath, MapPoint } from '../../models/map-point';
 
 @Component({
   selector: 'app-map-view',
@@ -39,8 +39,21 @@ export class MapViewComponent implements OnInit, OnDestroy {
   readonly showControl = signal(false);
   readonly showEquipment = signal(true);
   readonly showClient = signal(true);
+  /** Flag-based cable/plan line overlay (off by default). */
+  readonly showLines = signal(false);
+  readonly linesBusy = signal(false);
+  readonly lineCount = signal(0);
   readonly equipmentFilter = signal<string>('ALL');
   readonly jsonOpen = signal(false);
+
+  private mapRef: google.maps.Map | null = null;
+  private lineOverlays: google.maps.Polyline[] = [];
+  private cachedLinePaths: MapLinePath[] = [];
+  private lineStyle: { color?: string; weight?: number; opacity?: number } = {
+    color: '#1a1a1a',
+    weight: 2.5,
+    opacity: 0.75,
+  };
 
   readonly jobs = signal<JobStatus[]>([]);
   readonly selectedJobId = signal<string>('');
@@ -148,6 +161,7 @@ export class MapViewComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    this.clearLineOverlays();
   }
 
   private describeError(e: unknown): string {
@@ -168,9 +182,82 @@ export class MapViewComponent implements OnInit, OnDestroy {
   }
 
   onMapReady(map: google.maps.Map): void {
+    this.mapRef = map;
     this.lockNorth(map);
     map.addListener('heading_changed', () => this.lockNorth(map));
     map.addListener('tilt_changed', () => this.lockNorth(map));
+    if (this.showLines()) {
+      this.applyLineOverlays(true);
+    }
+  }
+
+  async onShowLinesChange(on: boolean): Promise<void> {
+    this.showLines.set(on);
+    if (!on) {
+      this.applyLineOverlays(false);
+      return;
+    }
+    const id = this.selectedJobId();
+    if (!id || !this.selectedJobCompleted()) {
+      this.error.set('Select a completed job before drawing lines.');
+      this.showLines.set(false);
+      return;
+    }
+    if (!this.cachedLinePaths.length) {
+      await this.loadJobLines(id);
+    }
+    this.applyLineOverlays(true);
+  }
+
+  private async loadJobLines(jobId: string): Promise<void> {
+    this.linesBusy.set(true);
+    this.error.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.api.jobMapLines(jobId, { drawLines: true, page: 1 })
+      );
+      this.cachedLinePaths = res.lines || [];
+      this.lineCount.set(res.count || this.cachedLinePaths.length);
+      if (res.style) {
+        this.lineStyle = { ...this.lineStyle, ...res.style };
+      }
+    } catch (err: unknown) {
+      this.showLines.set(false);
+      this.error.set(
+        (err as { error?: { detail?: string } })?.error?.detail || 'Load lines failed'
+      );
+    } finally {
+      this.linesBusy.set(false);
+    }
+  }
+
+  private applyLineOverlays(visible: boolean): void {
+    const map = this.mapRef;
+    this.clearLineOverlays();
+    if (!visible || !map || !this.cachedLinePaths.length) {
+      return;
+    }
+    for (const line of this.cachedLinePaths) {
+      this.lineOverlays.push(
+        new google.maps.Polyline({
+          map,
+          path: line.path,
+          geodesic: true,
+          strokeColor: this.lineStyle.color || '#1a1a1a',
+          strokeOpacity: this.lineStyle.opacity ?? 0.75,
+          strokeWeight: this.lineStyle.weight ?? 2.5,
+          clickable: false,
+          zIndex: 1,
+        })
+      );
+    }
+  }
+
+  private clearLineOverlays(): void {
+    for (const pl of this.lineOverlays) {
+      pl.setMap(null);
+    }
+    this.lineOverlays = [];
   }
 
   private lockNorth(map: google.maps.Map): void {
@@ -318,6 +405,13 @@ export class MapViewComponent implements OnInit, OnDestroy {
     try {
       const res = await firstValueFrom(this.api.jobMapPoints(id));
       this.equipmentPoints.set(res.points);
+      this.cachedLinePaths = [];
+      this.lineCount.set(0);
+      this.clearLineOverlays();
+      if (this.showLines()) {
+        await this.loadJobLines(id);
+        this.applyLineOverlays(true);
+      }
       if (res.center) {
         this.center = res.center;
         this.zoom = 16;

@@ -100,6 +100,26 @@ class MapPointsResponse(BaseModel):
     points: list[MapPoint]
 
 
+class MapLinePath(BaseModel):
+    path: list[dict[str, float]]
+    page: int | None = None
+    length_pt: float | None = None
+
+
+class MapLinesResponse(BaseModel):
+    count: int
+    draw_lines: bool = True
+    lines: list[MapLinePath]
+    style: dict[str, Any] = Field(default_factory=dict)
+
+
+class MapLinesBody(BaseModel):
+    job_id: str
+    draw_lines: bool = True
+    page: int | None = 1
+    force: bool = False
+
+
 EQUIPMENT_COLORS = {
     "SPIGOT TAP": "#1d4ed8",
     "FIBRE SPLICE": "#15803d",
@@ -325,6 +345,96 @@ def jobs_map_control_points(body: JobIdBody) -> MapPointsResponse:
         count=len(points),
         center=_center_of(points),
         points=points,
+    )
+
+
+@app.post("/api/jobs/map/lines", response_model=MapLinesResponse)
+def jobs_map_lines(body: MapLinesBody) -> MapLinesResponse:
+    """Extract (or load cached) PDF cable strokes — only when draw_lines=true."""
+    if not body.draw_lines:
+        return MapLinesResponse(count=0, draw_lines=False, lines=[], style={})
+
+    job_id = _require_job(body.job_id)
+    st = read_status(job_id)
+    if st.get("state") != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Job not completed (state={st.get('state')})",
+        )
+
+    jp = get_job_paths(JOBS_DIR / job_id)
+    cache_path = jp.output / "network_lines.geojson"
+    style = {"color": "#1a1a1a", "weight": 2.5, "opacity": 0.75}
+
+    features: list[dict[str, Any]] = []
+    if cache_path.is_file() and not body.force:
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            features = list(cached.get("features") or [])
+        except Exception:
+            features = []
+
+    if not features:
+        if not jp.pdf.is_file():
+            raise HTTPException(status_code=404, detail="source.pdf missing for job")
+        if not jp.control_points.is_file():
+            raise HTTPException(status_code=404, detail="control_points.json missing")
+
+        import fitz
+
+        from georeference import (
+            compute_affine_transform,
+            load_control_points,
+        )
+        from plot_map import extract_trunk_lines, load_map_config
+
+        config = load_map_config()
+        cable_cfg = dict(config.get("cables") or {})
+        style = {
+            "color": cable_cfg.get("color", "#1a1a1a"),
+            "weight": cable_cfg.get("weight", 2.5),
+            "opacity": cable_cfg.get("opacity", 0.75),
+        }
+        control = load_control_points(jp.control_points)
+        tform = compute_affine_transform(control)
+        page = body.page or (cable_cfg.get("pages") or [1])[0]
+
+        with fitz.open(jp.pdf) as doc:
+            if page < 1 or page > len(doc):
+                raise HTTPException(status_code=400, detail=f"Invalid page {page}")
+            features = extract_trunk_lines(doc[page - 1], tform, config)
+            for feat in features:
+                feat.setdefault("properties", {})["page"] = page
+
+        jp.output.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(
+            json.dumps({"type": "FeatureCollection", "features": features}, indent=2)
+            + "\n",
+            encoding="utf-8",
+        )
+
+    lines: list[MapLinePath] = []
+    for feat in features:
+        geom = feat.get("geometry") or {}
+        if geom.get("type") != "LineString":
+            continue
+        coords = geom.get("coordinates") or []
+        if len(coords) < 2:
+            continue
+        props = feat.get("properties") or {}
+        lines.append(
+            MapLinePath(
+                path=[{"lat": float(lat), "lng": float(lng)} for lng, lat in coords],
+                page=props.get("page"),
+                length_pt=props.get("length_pt"),
+            )
+        )
+
+    return MapLinesResponse(
+        count=len(lines),
+        draw_lines=True,
+        lines=lines,
+        style=style,
     )
 
 

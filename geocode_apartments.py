@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import ssl
 import time
 import urllib.parse
@@ -155,6 +156,50 @@ def _google_lookup(query: str, api_key: str) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
+def is_house_level_geocode(
+    number: int | str | None,
+    *,
+    formatted_address: str = "",
+    location_type: str = "",
+    raw: dict | None = None,
+) -> bool:
+    """
+    True when the hit looks like a specific civic address, not a street centroid.
+
+    Nominatim often returns the road geometry for missing house numbers; those
+    collapse many apartments onto one lat/lng and wreck the affine fit.
+    """
+    num = str(number).strip() if number is not None else ""
+    addr = formatted_address or ""
+    lt = (location_type or "").strip().upper()
+
+    # Google precision grades that are house / interpolated range
+    if lt in {"ROOFTOP", "RANGE_INTERPOLATED"}:
+        return True
+
+    # Nominatim addressdetails house_number
+    if raw and isinstance(raw.get("address"), dict):
+        hn = str(raw["address"].get("house_number") or "").strip()
+        if hn and (not num or hn == num or hn.split("-")[0] == num):
+            return True
+
+    # House number appears as an early token in the display address
+    if num:
+        tokens = re.findall(r"[A-Za-z0-9']+", addr)
+        if num in tokens[:5]:
+            return True
+        # "Apartment 32, ..." style
+        if re.search(rf"\b(?:apartment|apt|unit|#)\s*{re.escape(num)}\b", addr, re.I):
+            return True
+
+    # Explicit OSM house feature type
+    if (location_type or "").lower() in {"house", "building", "residential_building"}:
+        if num and num in addr:
+            return True
+
+    return False
+
+
 def _nominatim_lookup(query: str) -> dict | None:
     from geopy.geocoders import Nominatim
 
@@ -180,14 +225,17 @@ def geocode_one(
     *,
     provider: str,
     api_key: str | None,
+    house_number: int | str | None = None,
 ) -> dict:
     """
     Try queries in order. Returns a result dict (success or failure).
-    One successful hit stops further queries (cost control).
+    One successful *house-level* hit stops further queries (cost control).
+    Street-centroid hits are skipped so Google fallback can recover.
     """
     last_status = "ZERO_RESULTS"
     last_error = ""
     attempts: list[dict] = []
+    saw_street_level = False
 
     for query in queries:
         attempt = {"query": query, "provider": provider}
@@ -209,6 +257,18 @@ def geocode_one(
                 if status == "OK" and data.get("results"):
                     r0 = data["results"][0]
                     loc = r0["geometry"]["location"]
+                    formatted = r0.get("formatted_address") or ""
+                    loc_type = (r0.get("geometry") or {}).get("location_type") or ""
+                    if not is_house_level_geocode(
+                        house_number,
+                        formatted_address=formatted,
+                        location_type=loc_type,
+                    ):
+                        attempt["status"] = "STREET_LEVEL"
+                        saw_street_level = True
+                        last_status = "STREET_LEVEL"
+                        last_error = "geocode hit is street centroid, not house"
+                        continue
                     return {
                         "ok": True,
                         "status": status,
@@ -216,10 +276,11 @@ def geocode_one(
                         "query_used": query,
                         "lat": float(loc["lat"]),
                         "lon": float(loc["lng"]),
-                        "formatted_address": r0.get("formatted_address") or "",
+                        "formatted_address": formatted,
                         "place_id": r0.get("place_id") or "",
-                        "location_type": (r0.get("geometry") or {}).get("location_type") or "",
+                        "location_type": loc_type,
                         "partial_match": bool(r0.get("partial_match")),
+                        "house_level": True,
                         "attempts": attempts,
                     }
                 last_error = data.get("error_message") or status
@@ -230,17 +291,29 @@ def geocode_one(
                 attempt["status"] = "OK" if hit else "ZERO_RESULTS"
                 attempts.append(attempt)
                 if hit:
+                    if not is_house_level_geocode(
+                        house_number,
+                        formatted_address=hit["formatted_address"],
+                        location_type=hit["location_type"],
+                        raw=hit.get("raw"),
+                    ):
+                        attempt["status"] = "STREET_LEVEL"
+                        saw_street_level = True
+                        last_status = "STREET_LEVEL"
+                        last_error = "geocode hit is street centroid, not house"
+                        continue
                     return {
                         "ok": True,
                         "status": "OK",
                         "provider": "nominatim",
-                        "query_used": hit and query,
+                        "query_used": query,
                         "lat": hit["lat"],
                         "lon": hit["lon"],
                         "formatted_address": hit["formatted_address"],
                         "place_id": hit["place_id"],
                         "location_type": hit["location_type"],
                         "partial_match": False,
+                        "house_level": True,
                         "attempts": attempts,
                     }
                 last_status = "ZERO_RESULTS"
@@ -250,6 +323,15 @@ def geocode_one(
             attempts.append(attempt)
             last_status = "ERROR"
             last_error = str(exc)
+
+    if saw_street_level and last_status == "STREET_LEVEL":
+        return {
+            "ok": False,
+            "status": "STREET_LEVEL",
+            "error": last_error or "street-level geocode only",
+            "provider": provider,
+            "attempts": attempts,
+        }
 
     return {
         "ok": False,
@@ -466,8 +548,21 @@ def main() -> int:
             st = cached_hit.get("status")
             if st == "ERROR":
                 cached_hit = None
-            elif args.fallback_google and st == "ZERO_RESULTS":
-                cached_hit = None  # retry misses with Google
+            elif args.fallback_google and st in {"ZERO_RESULTS", "STREET_LEVEL"}:
+                cached_hit = None  # retry misses / street centroids with Google
+            elif st in {"OK", "OUTSIDE_BBOX"} and not is_house_level_geocode(
+                number,
+                formatted_address=cached_hit.get("formatted_address") or "",
+                location_type=cached_hit.get("location_type") or "",
+            ):
+                # Legacy cache entries that stored street centroids as OK
+                if args.fallback_google and google_key:
+                    cached_hit = None
+                else:
+                    cached_hit["status"] = "STREET_LEVEL"
+                    cached_hit["error"] = "street-level geocode only"
+                    cached_hit["lat"] = None
+                    cached_hit["lon"] = None
 
         if cached_hit is not None:
             row.update(cached_hit)
@@ -480,7 +575,12 @@ def main() -> int:
 
         queries = build_queries(number, street, region_suffix, fallbacks)
         print(f"  [{i}/{len(apts)}] geocode {label} …", flush=True)
-        geo = geocode_one(queries, provider=args.provider, api_key=google_key)
+        geo = geocode_one(
+            queries,
+            provider=args.provider,
+            api_key=google_key,
+            house_number=number,
+        )
         api_calls += len(geo.get("attempts") or [])
 
         if (
@@ -489,8 +589,14 @@ def main() -> int:
             and args.provider != "google"
             and google_key
         ):
-            print("       Nominatim miss → Google fallback …", flush=True)
-            geo_g = geocode_one(queries[:2], provider="google", api_key=google_key)
+            reason = "street-level" if geo.get("status") == "STREET_LEVEL" else "miss"
+            print(f"       Nominatim {reason} → Google fallback …", flush=True)
+            geo_g = geocode_one(
+                queries[:2],
+                provider="google",
+                api_key=google_key,
+                house_number=number,
+            )
             n_att = len(geo_g.get("attempts") or [])
             api_calls += n_att
             google_calls += n_att
@@ -509,6 +615,7 @@ def main() -> int:
             row["place_id"] = geo.get("place_id") or ""
             row["location_type"] = geo.get("location_type") or ""
             row["partial_match"] = geo.get("partial_match")
+            row["house_level"] = True
             finalize_row(row)
             print(
                 f"       {row['status']}  {row['lat']:.6f},{row['lon']:.6f}  "
@@ -517,6 +624,7 @@ def main() -> int:
         else:
             row["lat"] = None
             row["lon"] = None
+            row["house_level"] = False
             finalize_row(row)
             print(f"       FAIL ({row['status']}) {row['error']}")
 
@@ -533,6 +641,7 @@ def main() -> int:
             "place_id": row.get("place_id") or "",
             "location_type": row.get("location_type") or "",
             "partial_match": row.get("partial_match"),
+            "house_level": bool(row.get("house_level")),
             "in_plan_bbox": row.get("in_plan_bbox") or "",
             "attempts_count": row.get("attempts_count"),
             "error": row.get("error") or "",

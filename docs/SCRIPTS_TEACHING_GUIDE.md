@@ -248,8 +248,8 @@ A **control point** is a known truth: “this PDF pixel is this GPS point.” Th
 #### How it thinks
 1. Load OK geocodes (prefer those inside `gps_bbox` if configured)
 2. Convert each to `{ name, pdf: {x,y}, gps: {lat,lng}, query }`
-3. Fit a temporary affine transform
-4. **Drop residual outliers** (addresses that disagree with the group — bad geocodes)
+3. Skip street-centroid geocodes and drop collapsed GPS (many lots → one pin)
+4. **Iteratively drop residual outliers** (addresses that disagree with the group)
 5. Save the kept set
 
 Other modes (older / alternate labs): `--intersections`, `--streets`, `--curated`, default house-number pairing. For this project, **`--apartments` is the recommended path** (no hardcoded pins).
@@ -257,11 +257,11 @@ Other modes (older / alternate labs): `--intersections`, `--streets`, `--curated
 #### How to run
 ```bash
 python3 build_control_points.py --apartments
-python3 build_control_points.py --apartments --max-error-m 80
+python3 build_control_points.py --apartments --max-error-m 20
 ```
 
 #### Teacher tip
-If mean error is huge, your geocodes or apartment detections are noisy — fix steps 2–3, don’t “fix” the map by guessing.
+Aim for mean residual ≤ ~5 m. If mean error is huge, your geocodes or apartment detections are noisy — fix steps 2–3, don’t “fix” the map by guessing.
 
 ---
 
